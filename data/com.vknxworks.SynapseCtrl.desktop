@@ -3,6 +3,9 @@ Type=Application
 Name=SynapseCtrl
 GenericName=Matrix Synapse admin
 Comment=Administer your Matrix Synapse server: users, invites, rooms, media, reports and health
+Comment[nl]=Beheer je Matrix Synapse-server: gebruikers, uitnodigingen, ruimtes, media, meldingen en gezondheid
+Comment[fr]=Administrez votre serveur Matrix Synapse : utilisateurs, invitations, salons, médias, signalements et santé
+Comment[de]=Verwalte deinen Matrix-Synapse-Server: Benutzer, Einladungen, Räume, Medien, Meldungen und Zustand
 Exec=synapsectrl
 Icon=com.vknxworks.SynapseCtrl
 Terminal=false
@@ -14,12 +17,21 @@ Actions=invite;users;reports;
 
 [Desktop Action invite]
 Name=New invite
+Name[nl]=Nieuwe uitnodiging
+Name[fr]=Nouvelle invitation
+Name[de]=Neue Einladung
 Exec=synapsectrl --shortcut invite
 
 [Desktop Action users]
 Name=Users
+Name[nl]=Gebruikers
+Name[fr]=Utilisateurs
+Name[de]=Benutzer
 Exec=synapsectrl --shortcut users
 
 [Desktop Action reports]
 Name=Event reports
+Name[nl]=Gerapporteerde berichten
+Name[fr]=Signalements d'événements
+Name[de]=Ereignismeldungen
 Exec=synapsectrl --shortcut reports

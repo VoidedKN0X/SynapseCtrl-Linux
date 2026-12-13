@@ -491,4 +491,12 @@ fn trust_dialog(win: &Window, cert: &tls::CertInfo, changed: bool, on_trust: imp
         }
     });
     d.present(Some(win.widget()));
+    // Testing on a device: SYNAPSECTRL_TEST_TRUST=<fingerprint> trusts exactly that certificate.
+    if std::env::var("SYNAPSECTRL_TEST_TRUST").is_ok_and(|v| v.eq_ignore_ascii_case(&cert.sha256)) {
+        let d2 = d.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
+            d2.emit_by_name::<()>("response", &[&"ok"]);
+            d2.close();
+        });
+    }
 }

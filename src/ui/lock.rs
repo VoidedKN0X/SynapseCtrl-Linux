@@ -414,7 +414,7 @@ pub enum Request {
 /// confirm it to turn the lock off. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let (title, intro) = match req {
-        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to remove your servers and add them again.", &[("a0", &lock::PIN_MIN)])),
+        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to add your servers again.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
     };

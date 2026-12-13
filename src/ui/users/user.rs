@@ -35,11 +35,18 @@ struct Ctx {
     busy: Busy,
     info: RefCell<Option<Rc<Info>>>,
     title: RefCell<Option<adw::NavigationPage>>,
+    /// A dialog to open once loaded (testing hooks: "deactivate", "redact", "threepids").
+    then: RefCell<Option<String>>,
 }
 
 pub fn open(win: &Window, user_id: &str) {
+    open_with(win, user_id, None);
+}
+
+/// Opens the user and then one of the account dialogs (for checking screens on a device).
+pub fn open_with(win: &Window, user_id: &str, then: Option<&str>) {
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let ctx = Rc::new(Ctx { win: win.clone(), id: user_id.to_string(), holder: holder.clone(), busy: Busy::default(), info: RefCell::new(None), title: RefCell::new(None) });
+    let ctx = Rc::new(Ctx { win: win.clone(), id: user_id.to_string(), holder: holder.clone(), busy: Busy::default(), info: RefCell::new(None), title: RefCell::new(None), then: RefCell::new(then.map(str::to_string)) });
     let (page, _) = widgets::page(user_id, &widgets::scroll(&holder));
     ctx.title.replace(Some(page.clone()));
     win.push(&page);
@@ -76,6 +83,13 @@ fn load(ctx: &Rc<Ctx>) {
                 }
                 ctx.info.replace(Some(info.clone()));
                 ctx.holder.append(&content(&ctx, &info));
+                match ctx.then.take().as_deref() {
+                    Some("deactivate") => deactivate_dialog(&ctx, &info.user),
+                    Some("redact") => redact_dialog(&ctx, &info),
+                    Some("threepids") => threepids_dialog(&ctx, &info.user),
+                    Some("password") => reset_password_dialog(&ctx),
+                    _ => {}
+                }
             }
             Err(e) => {
                 let c2 = ctx.clone();
@@ -671,4 +685,5 @@ fn threepids_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
         });
     });
     d.present(Some(ctx.win.widget()));
+    entry.grab_focus();
 }

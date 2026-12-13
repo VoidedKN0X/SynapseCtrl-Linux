@@ -104,3 +104,4 @@ image.ok-icon { color: var(--ctrl-ok); }
 image.warn-icon { color: var(--ctrl-warning); }
 image.critical-icon { color: var(--error-color); }
 .profile-button { min-width: 40px; min-height: 40px; border-radius: 14px; padding: 0; background: var(--accent-bg-color); color: var(--accent-fg-color); font-weight: 800; }
+row.mono-title .title { font-family: monospace; }

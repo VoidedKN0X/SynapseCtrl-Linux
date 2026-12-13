@@ -62,14 +62,14 @@ pub fn relative(ms: i64) -> String {
     if d >= 7 * 86_400 {
         return date(ms);
     }
-    let (n, one_past, other_past, one_future, other_future) = if d < 3600 {
-        (d / 60, "{n} minute ago", "{n} minutes ago", "in {n} minute", "in {n} minutes")
-    } else if d < 86_400 {
-        (d / 3600, "{n} hour ago", "{n} hours ago", "in {n} hour", "in {n} hours")
-    } else {
-        (d / 86_400, "{n} day ago", "{n} days ago", "in {n} day", "in {n} days")
-    };
-    if future { p(one_future, other_future, n, &[]) } else { p(one_past, other_past, n, &[]) }
+    match (d < 3600, d < 86_400, future) {
+        (true, _, false) => p("{n} minute ago", "{n} minutes ago", d / 60, &[]),
+        (true, _, true) => p("in {n} minute", "in {n} minutes", d / 60, &[]),
+        (false, true, false) => p("{n} hour ago", "{n} hours ago", d / 3600, &[]),
+        (false, true, true) => p("in {n} hour", "in {n} hours", d / 3600, &[]),
+        (false, false, false) => p("{n} day ago", "{n} days ago", d / 86_400, &[]),
+        (false, false, true) => p("in {n} day", "in {n} days", d / 86_400, &[]),
+    }
 }
 
 fn local(ms: i64) -> Option<glib::DateTime> {

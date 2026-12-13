@@ -476,3 +476,41 @@ pub fn start(app: &adw::Application) {
         glib::timeout_add_seconds_local_once(20, check_now);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Against a test server (see api/live_test.rs): the first check only records the counts; new
+    /// reports and users are notified once; an unreachable server after two failed checks.
+    #[test]
+    #[ignore]
+    fn live_checker() {
+        crate::rt::rt().block_on(async {
+            let url = std::env::var("SYNAPSE_TEST_URL").expect("SYNAPSE_TEST_URL");
+            let server = Server { id: "test".into(), name: "Test".into(), url, cert_pin: std::env::var("SYNAPSE_TEST_PIN").unwrap_or_default(), ..Default::default() };
+            let c = Synapse::new(server.clone(), Some(servers::Secrets { token: std::env::var("SYNAPSE_TEST_TOKEN").unwrap_or_default() }));
+            let mut p = prefs::Prefs::default();
+            p.notify_events.remove("HEALTH");
+            let first = check_server(&server, &c, &p, CheckState::default(), false).await;
+            assert!(first.post.is_empty() && first.state.reports_total >= 0 && first.state.last_result == "ok");
+            let mut prev = first.state.clone();
+            prev.reports_total -= 2;
+            prev.users_total -= 1;
+            let second = check_server(&server, &c, &p, prev, false).await;
+            let keys: Vec<&str> = second.post.iter().map(|a| a.key.as_str()).collect();
+            assert!(keys.iter().any(|k| k.contains(":report:")) && keys.iter().any(|k| k.contains(":user:")), "{keys:?}");
+            p.notify_events.insert("MEDIA".into());
+            p.media_threshold_gb = 5;
+            let third = check_server(&server, &c, &p, first.state.clone(), false).await;
+            assert!(third.post.iter().any(|a| a.key == "test:media"));
+            let fourth = check_server(&server, &c, &p, third.state.clone(), false).await;
+            assert!(!fourth.post.iter().any(|a| a.key == "test:media"), "a condition is only notified when it starts");
+            let bad = Synapse::new(Server { url: "https://127.0.0.1:1".into(), ..server.clone() }, Some(servers::Secrets { token: "x".into() }));
+            let u1 = check_server(&server, &bad, &p, CheckState::default(), false).await;
+            assert!(u1.post.is_empty());
+            let u2 = check_server(&server, &bad, &p, u1.state, false).await;
+            assert!(u2.post.iter().any(|a| a.key == "test:unreachable"));
+        });
+    }
+}

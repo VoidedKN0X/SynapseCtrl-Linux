@@ -13,6 +13,8 @@ pub mod admin;
 pub mod health;
 pub mod summary;
 pub mod json;
+#[cfg(test)]
+mod live_test;
 pub mod tls;
 
 use std::collections::HashMap;

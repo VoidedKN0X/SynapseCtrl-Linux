@@ -33,12 +33,19 @@ struct Ctx {
     busy: Busy,
     page: adw::NavigationPage,
     loaded: Cell<bool>,
+    /// A dialog to open once loaded (testing hooks: "purge", "delete").
+    then: std::cell::RefCell<Option<String>>,
 }
 
 pub fn open(win: &Window, room_id: &str) {
+    open_with(win, room_id, None);
+}
+
+/// Opens the room and then one of its dialogs (for checking screens on a device).
+pub fn open_with(win: &Window, room_id: &str, then: Option<&str>) {
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let (page, _) = widgets::page(room_id, &widgets::scroll(&holder));
-    let ctx = Rc::new(Ctx { win: win.clone(), id: room_id.to_string(), holder, busy: Busy::default(), page: page.clone(), loaded: Cell::new(false) });
+    let ctx = Rc::new(Ctx { win: win.clone(), id: room_id.to_string(), holder, busy: Busy::default(), page: page.clone(), loaded: Cell::new(false), then: std::cell::RefCell::new(then.map(str::to_string)) });
     win.push(&page);
     load(&ctx);
 }
@@ -76,6 +83,11 @@ fn load(ctx: &Rc<Ctx>) {
                 ctx.page.set_title(&i.room.label());
                 let i = Rc::new(i);
                 ctx.holder.append(&content(&ctx, &i));
+                match ctx.then.take().as_deref() {
+                    Some("purge") => purge_dialog(&ctx, &i.room),
+                    Some("delete") => delete_dialog(&ctx, &i.room, &session::active().map(|s| s.user_id).unwrap_or_default()),
+                    _ => {}
+                }
             }
             Err(e) => {
                 let c2 = ctx.clone();

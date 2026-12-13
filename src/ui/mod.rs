@@ -46,6 +46,9 @@ pub fn open_target(win: &Window, target: &str) {
         ("user-media", Some(id)) => media::open_user(win, id),
         ("user-sessions", Some(id)) => users::sessions::open(win, id),
         ("room", Some(id)) => rooms::room::open(win, id),
+        // Testing hooks: open a page and one of its dialogs ("room-purge/<id>", "user-deactivate/<id>").
+        ("room-purge" | "room-delete", Some(id)) => rooms::room::open_with(win, id, head.strip_prefix("room-")),
+        ("user-deactivate" | "user-redact" | "user-threepids" | "user-password", Some(id)) => users::user::open_with(win, id, head.strip_prefix("user-")),
         ("room-messages", Some(id)) => rooms::messages::open(win, id),
         ("report", Some(id)) => {
             if let Ok(n) = id.parse() {

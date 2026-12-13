@@ -50,6 +50,7 @@ impl Window {
             }
         });
         win.connect_is_active_notify(|w| {
+            crate::debug(&format!("window active={}", w.is_active()));
             if w.is_active() {
                 crate::ui::lock::on_foreground();
             } else {
