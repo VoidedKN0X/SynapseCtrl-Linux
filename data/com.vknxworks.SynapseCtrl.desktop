@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=SynapseCtrl
+GenericName=Matrix Synapse admin
+Comment=Administer your Matrix Synapse server: users, invites, rooms, media, reports and health
+Exec=synapsectrl
+Icon=com.vknxworks.SynapseCtrl
+Terminal=false
+Categories=Network;System;GTK;
+Keywords=Matrix;Synapse;admin;homeserver;federation;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=invite;users;reports;
+
+[Desktop Action invite]
+Name=New invite
+Exec=synapsectrl --shortcut invite
+
+[Desktop Action users]
+Name=Users
+Exec=synapsectrl --shortcut users
+
+[Desktop Action reports]
+Name=Event reports
+Exec=synapsectrl --shortcut reports

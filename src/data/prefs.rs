@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The app's settings (AppSettings.kt, NotifySettings.kt): a JSON file in ~/.config/synapsectrl.
+//! Nothing secret: tokens live in servers.rs, the lock's keys in lock.rs.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+/// Notification events (NotifyEvent names), in the order they're listed.
+pub const EVENTS: [&str; 5] = ["REPORT", "HEALTH", "UNREACHABLE", "NEW_USER", "MEDIA"];
+/// The events that are on as soon as background checks are.
+pub const DEFAULT_EVENTS: [&str; 4] = ["REPORT", "HEALTH", "UNREACHABLE", "NEW_USER"];
+pub const INTERVALS: [u32; 4] = [15, 30, 60, 120];
+pub const MEDIA_THRESHOLDS: [u32; 8] = [5, 10, 25, 50, 100, 250, 500, 1000];
+
+fn default_events() -> BTreeSet<String> {
+    DEFAULT_EVENTS.iter().map(|s| s.to_string()).collect()
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Prefs {
+    /// "system", "light", "dark" or "black".
+    pub theme: String,
+    /// The phone's accent colour instead of SynapseCtrl's teal (Android: colour from wallpaper).
+    pub system_accent: bool,
+    /// Solid panels instead of glass.
+    pub reduce_transparency: bool,
+    /// "Hide in screenshots" (Android FLAG_SECURE). Kept for the settings file; Phosh can't hide windows.
+    pub hide_screenshots: bool,
+    /// "Hide in recent apps". Kept for the settings file; Phosh can't hide windows.
+    pub hide_recents: bool,
+    /// The server that's open.
+    pub active_server: String,
+    /// App lock: ask for the fingerprint or PIN before anything that changes something on a server.
+    pub lock_changes: bool,
+    /// App lock: "IMMEDIATELY", "MINUTE_1", "MINUTES_5", "MINUTES_15", "HOUR_1" or "RESTART".
+    pub lock_timeout: String,
+    /// Background checks are on.
+    pub notify_polling: bool,
+    /// Minutes between background checks: 15, 30, 60 or 120.
+    pub notify_interval: u32,
+    /// Check at once when something posts to SynapseCtrl's ntfy push address.
+    pub notify_push: bool,
+    /// NotifyEvent names that are switched on.
+    pub notify_events: BTreeSet<String>,
+    /// Local media above this many gigabytes counts as over the limit (Overview and notifications).
+    pub media_threshold_gb: u32,
+    /// Your ntfy server, e.g. https://ntfy.example.com.
+    pub push_server: String,
+    /// The topic SynapseCtrl listens on ("up" + random letters, as ntfy's UnifiedPush topics).
+    pub push_topic: String,
+    /// When a push last started a check (Unix ms), so pushes start one at most once a minute.
+    pub push_last_wake: i64,
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            theme: "system".into(),
+            system_accent: false,
+            reduce_transparency: false,
+            hide_screenshots: false,
+            hide_recents: false,
+            active_server: String::new(),
+            lock_changes: false,
+            lock_timeout: "IMMEDIATELY".into(),
+            notify_polling: false,
+            notify_interval: 15,
+            notify_push: false,
+            notify_events: default_events(),
+            media_threshold_gb: 50,
+            push_server: String::new(),
+            push_topic: String::new(),
+            push_last_wake: 0,
+        }
+    }
+}
+
+impl Prefs {
+    /// Seconds away before the app lock asks again; None = only after a restart.
+    pub fn lock_timeout_secs(&self) -> Option<i64> {
+        match self.lock_timeout.as_str() {
+            "MINUTE_1" => Some(60),
+            "MINUTES_5" => Some(300),
+            "MINUTES_15" => Some(900),
+            "HOUR_1" => Some(3600),
+            "RESTART" => None,
+            _ => Some(0),
+        }
+    }
+    /// The push address to post to: <server>/<topic>?up=1 (as ntfy hands out for UnifiedPush).
+    pub fn push_endpoint(&self) -> Option<String> {
+        if self.push_server.is_empty() || self.push_topic.is_empty() {
+            return None;
+        }
+        Some(format!("{}/{}?up=1", self.push_server.trim_end_matches('/'), self.push_topic))
+    }
+    pub fn event_on(&self, e: &str) -> bool {
+        self.notify_events.contains(e)
+    }
+    /// Local media limit in bytes.
+    pub fn media_threshold_bytes(&self) -> i64 {
+        self.media_threshold_gb as i64 * 1_000_000_000
+    }
+    /// SynapseCtrl keeps running in the background (background checks on).
+    pub fn notifications_in_use(&self) -> bool {
+        self.notify_polling
+    }
+    fn clamp(mut self) -> Self {
+        if !INTERVALS.contains(&self.notify_interval) {
+            self.notify_interval = 15;
+        }
+        if !MEDIA_THRESHOLDS.contains(&self.media_threshold_gb) {
+            self.media_threshold_gb = 50;
+        }
+        self.notify_events.retain(|e| EVENTS.contains(&e.as_str()));
+        self
+    }
+}
+
+pub fn dir() -> PathBuf {
+    gtk::glib::user_config_dir().join("synapsectrl")
+}
+
+/// The background checks' notes and the large-request results (Android's noBackupFilesDir).
+pub fn data_dir() -> PathBuf {
+    gtk::glib::user_data_dir().join("synapsectrl")
+}
+
+fn path() -> PathBuf {
+    dir().join("settings.json")
+}
+
+thread_local! {
+    static CACHE: RefCell<Option<Prefs>> = const { RefCell::new(None) };
+    static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Rc<dyn Fn(&Prefs)>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The settings (cached per thread; any thread may call it).
+pub fn load() -> Prefs {
+    if let Some(p) = CACHE.try_with(|c| c.borrow().clone()).ok().flatten() {
+        return p;
+    }
+    let p = read();
+    let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+    p
+}
+
+/// Reads the file again (the background process and the window share it).
+pub fn reload() -> Prefs {
+    let _ = CACHE.try_with(|c| c.replace(None));
+    load()
+}
+
+/// Reads the file directly, without any cache (Tokio threads).
+pub fn read() -> Prefs {
+    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Prefs>(&b).ok()).unwrap_or_default().clamp()
+}
+
+pub fn save(p: &Prefs) {
+    let path = path();
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(j) = serde_json::to_vec_pretty(p) {
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, j).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+    let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+    let list: Vec<_> = WATCHERS
+        .try_with(|w| {
+            let mut w = w.borrow_mut();
+            w.retain(|(r, _)| r.upgrade().is_some());
+            w.iter().map(|(_, f)| f.clone()).collect()
+        })
+        .unwrap_or_default();
+    for f in list {
+        f(p);
+    }
+}
+
+/// Changes the settings with `f` and saves them.
+pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
+    let mut p = load();
+    f(&mut p);
+    save(&p);
+    p
+}
+
+/// Calls `f` after every change while `owner` is alive.
+pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn(&Prefs) + 'static) {
+    use gtk::prelude::*;
+    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
+    WATCHERS.with(|w| w.borrow_mut().push((weak, std::rc::Rc::new(f))));
+}

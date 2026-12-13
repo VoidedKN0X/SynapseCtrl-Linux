@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The Rooms tab (RoomsScreen.kt): search, filter (public, empty, large) and sort, with members,
+//! encryption, directory and federation tags.
+
+pub mod messages;
+pub mod room;
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use adw::prelude::*;
+
+use crate::api::admin::{AdminRoom, RoomOrder};
+use crate::data::session;
+use crate::i18n::{f, t};
+use crate::ui::parts::{self, Paged};
+use crate::ui::widgets;
+use crate::ui::window::Window;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Filter {
+    All,
+    Public,
+    Empty,
+    Large,
+}
+
+/// Rooms with at least this many members count as large.
+const LARGE_ROOM: i64 = 25;
+
+thread_local! {
+    static DIRTY: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A room changed or was deleted: the list reloads when it's shown again.
+pub fn mark_dirty() {
+    DIRTY.with(|d| d.set(true));
+}
+
+pub fn room_row(win: &Window, r: &AdminRoom) -> gtk::ListBoxRow {
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    b.append(&parts::avatar(r.avatar.as_deref(), &r.label(), 40));
+    let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    col.set_hexpand(true);
+    let top = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    top.append(&gtk::Label::builder().label(r.label()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    if r.is_space() {
+        top.append(&parts::tag(t("Space"), "muted"));
+    }
+    if r.public {
+        top.append(&parts::tag(t("Public"), ""));
+    }
+    if r.encryption.is_some() {
+        top.append(&parts::tag(t("Encrypted"), "muted"));
+    }
+    if !r.federatable {
+        top.append(&parts::tag(t("Local only"), "muted"));
+    }
+    col.append(&top);
+    col.append(&gtk::Label::builder().label(r.canonical_alias.clone().unwrap_or_else(|| r.room_id.clone())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", "dim-label"]).build());
+    let mut line = vec![f("{a0} local of {a1} members", &[("a0", &r.joined_local_members), ("a1", &r.joined_members)])];
+    if let Some(c) = &r.creator {
+        line.push(f("by {a0}", &[("a0", c)]));
+    }
+    line.push(f("{a0} state events", &[("a0", &r.state_events)]));
+    col.append(&gtk::Label::builder().label(line.join(" · ")).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+    b.append(&col);
+    let (w, id) = (win.clone(), r.room_id.clone());
+    parts::list_row(&b, Some(Rc::new(move || room::open(&w, &id))))
+}
+
+pub fn tab(win: &Window) -> gtk::Widget {
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let filter = Rc::new(Cell::new(Filter::All));
+    let order = Rc::new(Cell::new(RoomOrder::Name));
+    let query = Rc::new(RefCell::new(String::new()));
+    outer.append(&parts::tab_title(t("Rooms"), &[]));
+    outer.append(&parts::connection_banner(win));
+    let search = parts::search_entry(t("Search name, alias or room ID"));
+    outer.append(&search);
+    let list = {
+        let (filter, order, query, w) = (filter.clone(), order.clone(), query.clone(), win.clone());
+        Paged::new(
+            move |from| {
+                let c = session::client();
+                let (fl, ord, q) = (filter.get(), order.get(), query.borrow().trim().to_string());
+                Box::pin(async move {
+                    let c = c.ok_or(crate::api::ApiError::Locked)?;
+                    // Large rooms come biggest first.
+                    let ord = if fl == Filter::Large { RoomOrder::Members } else { ord };
+                    let page = c.rooms(from, 50, Some(q).filter(|q| !q.is_empty()), ord, (fl == Filter::Public).then_some(true), (fl == Filter::Empty).then_some(true)).await?;
+                    // Sorted by size, the first room under the limit means the rest are small too.
+                    let next = if fl == Filter::Large && page.rooms.iter().any(|r| r.joined_members < LARGE_ROOM) { None } else { page.next_batch };
+                    Ok((page.rooms, next, page.total))
+                })
+            },
+            move |r: &AdminRoom| room_row(&w, r),
+            |n| f("{a0} rooms", &[("a0", &n)]),
+            || widgets::empty("chat-message-new-symbolic", t("No rooms here"), Some(t("No room matches this search and filter."))).upcast(),
+        )
+    };
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    {
+        let (filter, list) = (filter.clone(), list.clone());
+        let chips = widgets::chips(
+            vec![(Filter::All, t("All").to_string()), (Filter::Public, t("Public").into()), (Filter::Empty, t("Empty").into()), (Filter::Large, t("Large").into())],
+            Some(Filter::All),
+            move |v| {
+                filter.set(v);
+                list.set_filter(if v == Filter::Large { Some(Box::new(|r: &AdminRoom| r.joined_members >= LARGE_ROOM)) } else { None });
+                list.reload();
+            },
+        );
+        chips.set_hexpand(true);
+        row.append(&chips);
+    }
+    {
+        let (w, order, list) = (win.clone(), order.clone(), list.clone());
+        let sort = parts::square_button("view-sort-descending-symbolic", t("Sort"), move || {
+            let (order, list) = (order.clone(), list.clone());
+            widgets::choose(
+                &w,
+                t("Sort"),
+                None,
+                vec![(RoomOrder::Name, t("Name").to_string()), (RoomOrder::Members, t("Most members").into()), (RoomOrder::LocalMembers, t("Most local members").into()), (RoomOrder::State, t("Most state events").into())],
+                Some(order.get()),
+                move |v| {
+                    order.set(v);
+                    list.reload();
+                },
+            );
+        });
+        sort.set_margin_end(14);
+        row.append(&sort);
+    }
+    outer.append(&row);
+    let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    col.append(&list.root);
+    col.append(&parts::end_spacer());
+    let sc = widgets::scroll(&col);
+    {
+        let l = list.clone();
+        parts::pull_to_refresh(&sc, move || l.reload());
+    }
+    outer.append(&sc);
+    {
+        let (query, list) = (query.clone(), list.clone());
+        parts::debounce(&search, move |q| {
+            query.replace(q);
+            list.reload();
+        });
+    }
+    {
+        let l = list.clone();
+        session::watch_active(&outer, move || l.reload());
+    }
+    {
+        let l = list.clone();
+        outer.connect_map(move |_| {
+            if DIRTY.with(|d| d.replace(false)) {
+                l.reload();
+            }
+        });
+    }
+    list.reload();
+    outer.upcast()
+}

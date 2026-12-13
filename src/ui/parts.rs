@@ -1,0 +1,687 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! SynapseCtrl's own building blocks (Common.kt, ConnectionBanner.kt, Confirm.kt): tab titles with
+//! square buttons, the connection banner, avatars with thumbnails from the server, tags, stat tiles,
+//! paged lists with "Load more", the typed confirmation for what can't be undone, and running a
+//! change with a message afterwards.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::future::Future;
+use std::pin::Pin;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::api::ApiError;
+use crate::data::session;
+use crate::i18n::t;
+use crate::rt;
+use crate::ui::widgets;
+use crate::ui::window::Window;
+
+// ---------------------------------------------------------------- titles and buttons
+
+/// A square header-style button with an icon (CtrlSquareButton).
+pub fn square_button(icon: &str, tooltip: &str, on: impl Fn() + 'static) -> gtk::Button {
+    let b = gtk::Button::builder().icon_name(icon).tooltip_text(tooltip).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+    b.connect_clicked(move |_| on());
+    b
+}
+
+/// The big title of a tab with optional square buttons on the right (TabTitle).
+pub fn tab_title(text: &str, buttons: &[gtk::Widget]) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let l = widgets::tab_title(text);
+    l.set_hexpand(true);
+    b.append(&l);
+    for w in buttons {
+        b.append(w);
+    }
+    b.set_margin_end(14);
+    b
+}
+
+/// A muted mono line with a count ("12 users").
+pub fn count_line(text: &str) -> gtk::Label {
+    gtk::Label::builder().label(text).xalign(0.0).wrap(true).css_classes(["count-line"]).build()
+}
+
+/// A short status tag: ADMIN, DEACTIVATED, SHADOW-BANNED. `kind`: "", "critical", "warn", "muted".
+pub fn tag(text: &str, kind: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(text.to_uppercase()).css_classes(["tag-label"]).valign(gtk::Align::Center).build();
+    if !kind.is_empty() {
+        l.add_css_class(kind);
+    }
+    l
+}
+
+/// A number with a label (StatTile).
+pub fn stat_tile(label: &str, value: &str, sub: Option<&str>) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    b.add_css_class("stat-tile");
+    b.set_hexpand(true);
+    b.append(&widgets::label(label));
+    b.append(&gtk::Label::builder().label(value).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["stat-metric"]).build());
+    if let Some(s) = sub {
+        b.append(&gtk::Label::builder().label(s).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+    }
+    b
+}
+
+/// A search field under the tab title.
+pub fn search_entry(placeholder: &str) -> gtk::SearchEntry {
+    gtk::SearchEntry::builder().placeholder_text(placeholder).css_classes(["search-entry"]).build()
+}
+
+/// A row in a flat list (users, rooms, events): a top divider and padding, tappable when `on` is given.
+pub fn list_row(content: &impl IsA<gtk::Widget>, on: Option<Rc<dyn Fn()>>) -> gtk::ListBoxRow {
+    let r = gtk::ListBoxRow::builder().child(content).activatable(on.is_some()).build();
+    r.add_css_class("list-row");
+    if let Some(f) = on {
+        // flat_list calls it when the row is tapped.
+        unsafe { r.set_data::<Rc<dyn Fn()>>("on-activate", f) };
+    }
+    r
+}
+
+/// A flat list that rows from [list_row] go into.
+pub fn flat_list() -> gtk::ListBox {
+    let l = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["list-flat"]).build();
+    l.connect_row_activated(|_, r| {
+        let f = unsafe { r.data::<Rc<dyn Fn()>>("on-activate").map(|p| p.as_ref().clone()) };
+        if let Some(f) = f {
+            f();
+        }
+    });
+    l
+}
+
+/// Sets a row's icon colour: "ok", "warn", "critical" or "" (muted).
+pub fn tint(row: &adw::ActionRow, kind: &str) {
+    let mut c = row.first_child();
+    // The prefix image added by widgets::row is the first image in the row.
+    fn find(w: &gtk::Widget) -> Option<gtk::Image> {
+        if let Some(i) = w.downcast_ref::<gtk::Image>() {
+            return Some(i.clone());
+        }
+        let mut c = w.first_child();
+        while let Some(ch) = c {
+            if let Some(i) = find(&ch) {
+                return Some(i);
+            }
+            c = ch.next_sibling();
+        }
+        None
+    }
+    while let Some(ch) = c {
+        if let Some(i) = find(&ch) {
+            if !kind.is_empty() {
+                i.remove_css_class("dim-label");
+                i.add_css_class(&format!("{kind}-icon"));
+            }
+            return;
+        }
+        c = ch.next_sibling();
+    }
+}
+
+/// A row in red: destructive actions.
+pub fn danger(row: &adw::ActionRow) {
+    row.add_css_class("error-text");
+}
+
+// ---------------------------------------------------------------- avatars
+
+thread_local! {
+    static AVATARS: RefCell<HashMap<String, gtk::gdk::Texture>> = RefCell::new(HashMap::new());
+    static MISSING: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
+}
+
+/// A Matrix server name (host, IPv4, [IPv6], optional port) and a media ID ([A-Za-z0-9_-]).
+fn valid_mxc(server: &str, media: &str) -> bool {
+    let (host, port) = if let Some(rest) = server.strip_prefix('[') {
+        let Some((ip, after)) = rest.split_once(']') else { return false };
+        if ip.is_empty() || !ip.chars().all(|c| c.is_ascii_hexdigit() || c == ':' || c == '.') {
+            return false;
+        }
+        match after {
+            "" => ("ok", None),
+            p => match p.strip_prefix(':') {
+                Some(p) => ("ok", Some(p)),
+                None => return false,
+            },
+        }
+    } else {
+        match server.rsplit_once(':') {
+            Some((h, p)) => (h, Some(p)),
+            None => (server, None),
+        }
+    };
+    let host_ok = host == "ok" && server.starts_with('[') || {
+        let h = host.strip_suffix('.').unwrap_or(host);
+        !h.is_empty() && h.split('.').all(|l| !l.is_empty() && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+    };
+    let port_ok = port.is_none_or(|p| !p.is_empty() && p.len() <= 5 && p.chars().all(|c| c.is_ascii_digit()));
+    host_ok && port_ok && !media.is_empty() && media.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+/// A rounded avatar: the mxc:// picture when there is one (a 96 px thumbnail through the authenticated
+/// media API, with the same token, pin and address as every other request; kept in memory only),
+/// otherwise the first letter of `label`.
+pub fn avatar(mxc: Option<&str>, label: &str, size: i32) -> gtk::Widget {
+    let frame = gtk::Overlay::builder().width_request(size).height_request(size).valign(gtk::Align::Center).halign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build();
+    frame.add_css_class("avatar-tile");
+    let letter = label.trim().trim_start_matches(['@', '#', '!']).chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_else(|| "?".into());
+    let l = gtk::Label::builder().label(&letter).build();
+    l.set_attributes(Some(&{
+        let a = gtk::pango::AttrList::new();
+        a.insert(gtk::pango::AttrSize::new_size_absolute((size as f64 * 0.4 * gtk::pango::SCALE as f64) as i32));
+        a
+    }));
+    frame.set_child(Some(&l));
+    let Some(uri) = mxc.and_then(|m| m.strip_prefix("mxc://")).map(str::to_string) else { return frame.upcast() };
+    let Some((server, media)) = uri.split_once('/').map(|(a, b)| (a.to_string(), b.to_string())) else { return frame.upcast() };
+    // The address comes from profiles and room state other people set: only a real server name and
+    // media ID is ever put into a request that carries the admin token.
+    if !valid_mxc(&server, &media) {
+        return frame.upcast();
+    }
+    let show = {
+        let frame = frame.clone();
+        move |tex: &gtk::gdk::Texture| {
+            let p = gtk::Picture::for_paintable(tex);
+            p.set_content_fit(gtk::ContentFit::Cover);
+            p.set_size_request(size, size);
+            frame.add_overlay(&p);
+        }
+    };
+    if let Some(tex) = AVATARS.with(|a| a.borrow().get(&uri).cloned()) {
+        show(&tex);
+        return frame.upcast();
+    }
+    if MISSING.with(|m| m.borrow().contains(&uri)) {
+        return frame.upcast();
+    }
+    let Some(c) = session::client() else { return frame.upcast() };
+    rt::spawn_local(async move {
+        let q = vec![("width".to_string(), "96".to_string()), ("height".to_string(), "96".to_string()), ("method".to_string(), "crop".to_string())];
+        let (s2, m2) = (server.clone(), media.clone());
+        let r = rt::run(async move { c.bytes(&["thumbnail", &s2, &m2], &q, 512_000).await }).await;
+        match r {
+            // The network failed, which says nothing about the picture: try again next time.
+            Err(_) => {}
+            Ok(bytes) => match bytes.and_then(|b| gtk::gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).ok()) {
+                Some(tex) => {
+                    AVATARS.with(|a| a.borrow_mut().insert(uri.clone(), tex.clone()));
+                    show(&tex);
+                }
+                None => {
+                    MISSING.with(|m| m.borrow_mut().insert(uri));
+                }
+            },
+        }
+    });
+    frame.upcast()
+}
+
+// ---------------------------------------------------------------- the connection banner
+
+/// Shown on the tabs when the active server can't be used right now (ConnectionBanner): unreachable,
+/// a changed certificate, a rejected token. Offers the one action that fixes it, and Retry.
+pub fn connection_banner(win: &Window) -> gtk::Box {
+    let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let fill = {
+        let (holder, win) = (holder.clone(), win.clone());
+        move || {
+            while let Some(c) = holder.first_child() {
+                holder.remove(&c);
+            }
+            let (Some(server), Some(error)) = (session::active(), session::connection().error) else { return };
+            if matches!(error, ApiError::Locked) {
+                return;
+            }
+            let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
+            b.add_css_class("banner");
+            b.add_css_class("error");
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            let icon = gtk::Image::from_icon_name("network-offline-symbolic");
+            icon.set_valign(gtk::Align::Start);
+            row.append(&icon);
+            let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
+            texts.append(&gtk::Label::builder().label(t("Connection problem")).xalign(0.0).css_classes(["heading"]).build());
+            texts.append(&gtk::Label::builder().label(crate::ui::util::error_message(&error, &server.host())).wrap(true).xalign(0.0).build());
+            texts.set_hexpand(true);
+            row.append(&texts);
+            b.append(&row);
+            let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+            buttons.set_halign(gtk::Align::End);
+            let needs_setup = matches!(error, ApiError::PinMismatch | ApiError::Unauthorized(_) | ApiError::UntrustedCertificate | ApiError::Redirect(_) | ApiError::CleartextRefused | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_));
+            if needs_setup {
+                let label = match error {
+                    ApiError::PinMismatch | ApiError::UntrustedCertificate => t("Check again"),
+                    ApiError::Unauthorized(_) => t("Sign in again"),
+                    _ => t("Change address or sign-in"),
+                };
+                let btn = gtk::Button::builder().label(label).css_classes(["flat"]).build();
+                let (w, id) = (win.clone(), server.id.clone());
+                btn.connect_clicked(move |_| crate::ui::setup::open_edit(&w, &id));
+                buttons.append(&btn);
+            }
+            let retry = gtk::Button::builder().label(t("Retry")).css_classes(["flat"]).build();
+            retry.connect_clicked(|_| session::refresh_status());
+            buttons.append(&retry);
+            b.append(&buttons);
+            holder.append(&b);
+        }
+    };
+    fill();
+    let f2 = fill.clone();
+    session::watch_connection(&holder, move || f2());
+    holder
+}
+
+// ---------------------------------------------------------------- running changes
+
+/// One change at a time per screen (ScreenActions.busy).
+#[derive(Clone, Default)]
+pub struct Busy(Rc<Cell<bool>>);
+
+impl Busy {
+    pub fn get(&self) -> bool {
+        self.0.get()
+    }
+}
+
+/// Runs a change for a screen: one at a time, `success` as a toast when it worked (if given), then
+/// `after` with the result; Synapse's error in words the user can act on when it didn't.
+pub fn run<T: Send + 'static>(win: &Window, busy: &Busy, success: Option<String>, fut: impl Future<Output = Result<T, ApiError>> + Send + 'static, after: impl FnOnce(T) + 'static) {
+    if busy.0.replace(true) {
+        return;
+    }
+    let (w, b) = (win.clone(), busy.clone());
+    rt::spawn_local(async move {
+        let r = rt::run(fut).await;
+        b.0.set(false);
+        match r {
+            Ok(v) => {
+                if let Some(s) = success {
+                    w.toast(&s);
+                }
+                after(v);
+            }
+            Err(e) => {
+                let e = anyhow::Error::new(e);
+                session::report_error(&e);
+                w.toast(&crate::ui::util::humanize(&e));
+            }
+        }
+    });
+}
+
+// ---------------------------------------------------------------- confirmations
+
+/// The confirmation for actions that can't be undone (TypedConfirmDialog): says what will happen,
+/// and only allows the action once `expected` (a user or room ID, or the server name) is typed
+/// exactly. `extra` goes between the explanation and the field (options).
+pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, confirm_label: &str, extra: Option<gtk::Widget>, on: impl Fn() + 'static) -> adw::AlertDialog {
+    let d = adw::AlertDialog::new(Some(title), Some(body));
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    if let Some(x) = extra {
+        b.append(&x);
+    }
+    b.append(&gtk::Label::builder().label(t("This can't be undone. Type this to confirm:")).xalign(0.0).wrap(true).css_classes(["caption"]).build());
+    b.append(&gtk::Label::builder().label(expected).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "accent-text"]).build());
+    let entry = gtk::Entry::new();
+    entry.set_input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::LOWERCASE);
+    b.append(&entry);
+    d.set_extra_child(Some(&b));
+    d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
+    d.set_response_appearance("ok", adw::ResponseAppearance::Destructive);
+    d.set_response_enabled("ok", false);
+    d.set_default_response(Some("cancel"));
+    d.set_close_response("cancel");
+    let (d2, exp) = (d.clone(), expected.to_string());
+    entry.connect_changed(move |e| d2.set_response_enabled("ok", e.text().trim() == exp));
+    d.connect_response(None, move |_, r| {
+        if r == "ok" {
+            on();
+        }
+    });
+    d.present(Some(win.widget()));
+    entry.grab_focus();
+    d
+}
+
+/// A dialog with a form (`content`) and a confirm button that `valid` enables. `on` runs on confirm.
+pub fn form_dialog(win: &Window, title: &str, body: Option<&str>, content: &impl IsA<gtk::Widget>, confirm_label: &str, destructive: bool) -> adw::AlertDialog {
+    let d = adw::AlertDialog::new(Some(title), body);
+    d.set_extra_child(Some(content));
+    d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
+    d.set_response_appearance("ok", if destructive { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested });
+    d.set_default_response(Some("ok"));
+    d.set_close_response("cancel");
+    let _ = win;
+    d
+}
+
+/// A labelled text entry for dialogs.
+pub fn field(label: &str, text: &str) -> (gtk::Box, gtk::Entry) {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    b.append(&gtk::Label::builder().label(label).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+    let e = gtk::Entry::builder().text(text).build();
+    b.append(&e);
+    (b, e)
+}
+
+/// A check box with a wrapped label and an optional explanation under it, for dialogs.
+pub fn check(label: &str, sub: Option<&str>, active: bool) -> (gtk::Box, gtk::CheckButton) {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let c = gtk::CheckButton::builder().active(active).build();
+    let l = gtk::Label::builder().label(label).wrap(true).xalign(0.0).build();
+    c.set_child(Some(&l));
+    b.append(&c);
+    if let Some(s) = sub {
+        let sl = gtk::Label::builder().label(s).wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_start(28).build();
+        b.append(&sl);
+    }
+    (b, c)
+}
+
+// ---------------------------------------------------------------- paged lists
+
+pub type PageFuture<T> = Pin<Box<dyn Future<Output = Result<(Vec<T>, Option<String>, i64), ApiError>> + Send>>;
+
+/// A list loaded page by page (the Users, Rooms, Reports and media lists): the first page on
+/// [Paged::reload], more with "Load more". Shows a spinner, an error with Retry, or an empty state.
+pub struct Paged<T: Send + 'static> {
+    pub root: gtk::Box,
+    head: gtk::Box,
+    list: gtk::ListBox,
+    status: gtk::Box,
+    more: gtk::Button,
+    load: Box<dyn Fn(Option<String>) -> PageFuture<T>>,
+    row: Box<dyn Fn(&T) -> gtk::ListBoxRow>,
+    count: Box<dyn Fn(i64) -> String>,
+    empty: Box<dyn Fn() -> gtk::Widget>,
+    /// Which first-page load is current: an older answer is dropped.
+    generation: Cell<u64>,
+    next: RefCell<Option<String>>,
+    loading: Cell<bool>,
+    has_items: Cell<bool>,
+    filter: RefCell<Option<Box<dyn Fn(&T) -> bool>>>,
+}
+
+impl<T: Send + 'static> Paged<T> {
+    pub fn new(load: impl Fn(Option<String>) -> PageFuture<T> + 'static, row: impl Fn(&T) -> gtk::ListBoxRow + 'static, count: impl Fn(i64) -> String + 'static, empty: impl Fn() -> gtk::Widget + 'static) -> Rc<Self> {
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let list = flat_list();
+        let status = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let more = gtk::Button::builder().label(t("Load more")).css_classes(["flat"]).margin_top(8).margin_bottom(8).halign(gtk::Align::Center).visible(false).build();
+        root.append(&head);
+        root.append(&list);
+        root.append(&status);
+        root.append(&more);
+        let me = Rc::new(Self {
+            root,
+            head,
+            list,
+            status,
+            more: more.clone(),
+            load: Box::new(load),
+            row: Box::new(row),
+            count: Box::new(count),
+            empty: Box::new(empty),
+            generation: Cell::new(0),
+            next: RefCell::new(None),
+            loading: Cell::new(false),
+            has_items: Cell::new(false),
+            filter: RefCell::new(None),
+        });
+        let w = Rc::downgrade(&me);
+        more.connect_clicked(move |_| {
+            if let Some(m) = w.upgrade() {
+                m.load_more();
+            }
+        });
+        me
+    }
+
+    /// The button that loads the next page ("Load older" for messages).
+    pub fn set_more_label(&self, s: &str) {
+        self.more.set_label(s);
+    }
+
+    /// Only items `f` accepts are shown (guests, large rooms).
+    pub fn set_filter(&self, f: Option<Box<dyn Fn(&T) -> bool>>) {
+        self.filter.replace(f);
+    }
+
+    fn clear_status(&self) {
+        while let Some(c) = self.status.first_child() {
+            self.status.remove(&c);
+        }
+    }
+
+    pub fn reload(self: &Rc<Self>) {
+        let g = self.generation.get() + 1;
+        self.generation.set(g);
+        self.next.replace(None);
+        self.more.set_visible(false);
+        if !self.has_items.get() {
+            self.clear_status();
+            self.status.append(&widgets::loading());
+        }
+        self.fetch(None, g, true);
+    }
+
+    fn load_more(self: &Rc<Self>) {
+        if self.loading.get() {
+            return;
+        }
+        let next = self.next.borrow().clone();
+        if next.is_some() {
+            self.more.set_sensitive(false);
+            self.fetch(next, self.generation.get(), false);
+        }
+    }
+
+    fn fetch(self: &Rc<Self>, from: Option<String>, g: u64, first: bool) {
+        self.loading.set(true);
+        let fut = (self.load)(from);
+        let me = self.clone();
+        rt::spawn_local(async move {
+            let r = rt::run(fut).await;
+            if me.generation.get() != g {
+                return;
+            }
+            me.loading.set(false);
+            me.more.set_sensitive(true);
+            me.clear_status();
+            match r {
+                Ok((items, next, total)) => {
+                    if first {
+                        while let Some(c) = me.list.first_child() {
+                            me.list.remove(&c);
+                        }
+                        while let Some(c) = me.head.first_child() {
+                            me.head.remove(&c);
+                        }
+                        me.has_items.set(false);
+                    }
+                    let filter = me.filter.borrow();
+                    for it in items.iter().filter(|i| filter.as_ref().is_none_or(|f| f(i))) {
+                        me.list.append(&(me.row)(it));
+                        me.has_items.set(true);
+                    }
+                    drop(filter);
+                    if me.has_items.get() {
+                        if first {
+                            me.head.append(&count_line(&(me.count)(total)));
+                        }
+                    } else if first {
+                        me.status.append(&(me.empty)());
+                    }
+                    me.more.set_visible(next.is_some());
+                    me.next.replace(next);
+                }
+                Err(e) => {
+                    let e = anyhow::Error::new(e);
+                    session::report_error(&e);
+                    let m2 = me.clone();
+                    let retry = move || if first { m2.reload() } else { m2.load_more() };
+                    if me.has_items.get() && !first {
+                        me.status.append(&error_block(&e, retry));
+                        me.more.set_visible(me.next.borrow().is_some());
+                    } else {
+                        if first {
+                            while let Some(c) = me.list.first_child() {
+                                me.list.remove(&c);
+                            }
+                            while let Some(c) = me.head.first_child() {
+                                me.head.remove(&c);
+                            }
+                            me.has_items.set(false);
+                        }
+                        me.status.append(&error_block(&e, retry));
+                    }
+                }
+            }
+        });
+    }
+}
+
+/// An error in a list, with what went wrong and a Retry (ErrorBlock).
+pub fn error_block(e: &anyhow::Error, retry: impl Fn() + 'static) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    b.set_margin_start(18);
+    b.set_margin_end(18);
+    b.set_margin_top(16);
+    b.set_margin_bottom(16);
+    b.append(&widgets::text(&crate::ui::util::humanize(e), &["error-text"]));
+    let r = gtk::Button::builder().label(t("Retry")).css_classes(["flat"]).halign(gtk::Align::Start).build();
+    r.connect_clicked(move |_| retry());
+    b.append(&r);
+    b
+}
+
+/// Space at the end of a tab's list so the last row clears the floating tab bar.
+pub fn end_spacer() -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    b.set_size_request(-1, widgets::BOTTOM_CLEARANCE);
+    b
+}
+
+/// Runs `f` after the user stops typing for a moment (a search waits for typing to pause).
+pub fn debounce(entry: &gtk::SearchEntry, f: impl Fn(String) + 'static) {
+    let generation = Rc::new(Cell::new(0u32));
+    let f = Rc::new(f);
+    entry.connect_search_changed(move |e| {
+        let g = generation.get() + 1;
+        generation.set(g);
+        let (generation, f, text) = (generation.clone(), f.clone(), e.text().to_string());
+        glib::timeout_add_local_once(std::time::Duration::from_millis(if text.is_empty() { 0 } else { 350 }), move || {
+            if generation.get() == g {
+                f(text);
+            }
+        });
+    });
+}
+
+/// Pretty JSON for showing an event.
+pub fn pretty(v: &serde_json::Value) -> String {
+    serde_json::to_string_pretty(v).unwrap_or_else(|_| v.to_string())
+}
+
+/// A strong random password: 20 characters from letters, digits and a few symbols.
+pub fn strong_password() -> String {
+    use rand::Rng;
+    let chars: Vec<char> = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_.!@#%".chars().collect();
+    let mut r = rand::rngs::OsRng;
+    (0..20).map(|_| chars[r.gen_range(0..chars.len())]).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn mxc() {
+        assert!(super::valid_mxc("example.org", "abcDEF_12-x"));
+        assert!(super::valid_mxc("example.org:8448", "abc"));
+        assert!(super::valid_mxc("[::1]:8448", "abc"));
+        assert!(!super::valid_mxc("..", "abc"));
+        assert!(!super::valid_mxc("example.org", "../x"));
+        assert!(!super::valid_mxc("exa/mple", "abc"));
+    }
+}
+
+/// Pull down at the top of `sc` to call `f` (the Android screens' pull to refresh).
+pub fn pull_to_refresh(sc: &gtk::ScrolledWindow, f: impl Fn() + 'static) {
+    let last = Cell::new(0i64);
+    sc.connect_edge_overshot(move |_, pos| {
+        if pos == gtk::PositionType::Top {
+            let now = glib::monotonic_time();
+            // One refresh per pull, however long the overshoot lasts.
+            if now - last.get() > 1_500_000 {
+                last.set(now);
+                f();
+            }
+        }
+    });
+}
+
+/// The Pulse hero (PulseRingHero): one glowing ring, lit for `fraction`, with a big value and a label
+/// inside, and a line under it.
+pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) -> gtk::Box {
+    let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    root.set_margin_top(4);
+    root.set_margin_bottom(8);
+    let size = 210;
+    let area = gtk::DrawingArea::builder().content_width(size).content_height(size).halign(gtk::Align::Center).build();
+    let fr = fraction.clamp(0.0, 1.0);
+    area.set_draw_func(move |_, cr, w, h| {
+        let (w, h) = (w as f64, h as f64);
+        let r = w.min(h) / 2.0 - 12.0;
+        let (cx, cy) = (w / 2.0, h / 2.0);
+        let accent = crate::theme::accent_text();
+        let muted = crate::theme::muted();
+        cr.set_line_width(14.0);
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        cr.set_source_rgba(muted.red() as f64, muted.green() as f64, muted.blue() as f64, 0.22);
+        cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
+        let _ = cr.stroke();
+        if fr > 0.0 {
+            let start = -std::f64::consts::FRAC_PI_2;
+            // A soft glow under the lit part, then the ring itself.
+            cr.set_line_width(24.0);
+            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 0.16);
+            cr.arc(cx, cy, r, start, start + fr * std::f64::consts::TAU);
+            let _ = cr.stroke();
+            cr.set_line_width(14.0);
+            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 1.0);
+            cr.arc(cx, cy, r, start, start + fr * std::f64::consts::TAU);
+            let _ = cr.stroke();
+        }
+    });
+    let a2 = area.downgrade();
+    adw::StyleManager::default().connect_dark_notify(move |_| {
+        if let Some(a) = a2.upgrade() {
+            a.queue_draw();
+        }
+    });
+    let over = gtk::Overlay::new();
+    over.set_child(Some(&area));
+    over.set_halign(gtk::Align::Center);
+    let inner = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    inner.set_valign(gtk::Align::Center);
+    inner.set_halign(gtk::Align::Center);
+    let v = gtk::Label::builder().label(value).css_classes(["hero-ring-value"]).max_width_chars(7).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    inner.append(&v);
+    inner.append(&gtk::Label::builder().label(label).css_classes(["hero-ring-label"]).build());
+    over.add_overlay(&inner);
+    root.append(&over);
+    if let Some(l) = line {
+        root.append(&gtk::Label::builder().label(l).wrap(true).justify(gtk::Justification::Center).css_classes(["hero-line"]).build());
+    }
+    root
+}
