@@ -10,7 +10,7 @@ use gtk::glib;
 
 use crate::ui::window::Window;
 
-const GLYPHS: [&str; 18] = ["ｱ", "ｲ", "ｳ", "ｴ", "ｵ", "ｶ", "ｷ", "ｸ", "ｹ", "ｺ", "0", "1", "ﾊ", "ﾋ", "ﾌ", "ﾍ", "ﾎ", "Z"];
+const GLYPHS: [&str; 18] = ["0", "1", "7", "Z", "=", "+", ":", "*", "<", ">", "Ж", "Ψ", "λ", "Σ", "ж", "ψ", "3", "9"];
 
 /// Plays falling green code with `text` in a bubble at the top.
 pub fn matrix(text: &str) {
