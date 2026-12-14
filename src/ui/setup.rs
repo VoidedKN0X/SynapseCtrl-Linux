@@ -125,7 +125,7 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
     fields.add(&name);
     form_box.append(&fields.root);
 
-    let seg = gtk::Box::builder().css_classes(["linked"]).homogeneous(true).margin_start(12).margin_end(12).margin_top(14).build();
+    let seg = gtk::Box::builder().css_classes(["linked"]).homogeneous(true).margin_start(20).margin_end(20).margin_top(14).build();
     let pw_b = gtk::ToggleButton::with_label(t("Password"));
     let tok_b = gtk::ToggleButton::with_label(t("Access token"));
     tok_b.set_group(Some(&pw_b));
@@ -157,7 +157,7 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
     error.set_margin_top(10);
     error.set_visible(false);
     form_box.append(&error);
-    let connect = gtk::Button::builder().label(t("Connect")).css_classes(["cta"]).margin_start(12).margin_end(12).margin_top(16).build();
+    let connect = gtk::Button::builder().label(t("Connect")).css_classes(["cta"]).margin_start(20).margin_end(20).margin_top(16).build();
     form_box.append(&connect);
     let spinner = adw::Spinner::builder().width_request(24).height_request(24).margin_top(10).visible(false).build();
     form_box.append(&spinner);
@@ -423,8 +423,8 @@ fn show_connected(win: &Window, result_box: &gtk::Box, stack: &gtk::Stack, exist
     g.add(&ro);
     result_box.append(&g.root);
     let save = widgets::cta(if existing.is_some() { t("Save changes") } else { t("Continue") }, None, |_| {});
-    save.set_margin_start(12);
-    save.set_margin_end(12);
+    save.set_margin_start(20);
+    save.set_margin_end(20);
     save.set_margin_top(14);
     let (w, server, secrets) = (win.clone(), c.server.clone(), c.secrets.clone());
     save.connect_clicked(move |b| {
