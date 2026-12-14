@@ -31,7 +31,7 @@ pub fn error_message(e: &ApiError, host: &str) -> String {
     };
     // Synapse's own wording helps for refused and failed requests; network errors' detail is noise.
     let detail = match e {
-        ApiError::Forbidden(d) | ApiError::Server(_, d) | ApiError::BadLogin(d) => d.clone().filter(|d| !d.trim().is_empty()),
+        ApiError::Forbidden(d) | ApiError::Server(_, d) | ApiError::BadLogin(d) | ApiError::NotFound(d) => d.clone().filter(|d| !d.trim().is_empty()),
         _ => None,
     };
     match detail {

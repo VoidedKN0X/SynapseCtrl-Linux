@@ -70,8 +70,10 @@ fn live() {
         c.set_media_quarantined(&sn, &first, true).await.unwrap();
         c.set_media_quarantined(&sn, &first, false).await.unwrap();
         c.delete_media(&sn, &first).await.unwrap();
-        let _ = c.delete_local_media(0, 0, true).await.unwrap();
-        let _ = c.purge_remote_media(0).await.unwrap();
+        // Synapse refuses timestamps from 1970: a year ago keeps today's test media.
+        let year_ago = crate::fmt::now_ms() - 365 * 86_400_000;
+        let _ = c.delete_local_media(year_ago, 0, true).await.unwrap();
+        let _ = c.purge_remote_media(year_ago).await.unwrap();
         let _ = c.quarantine_user_media(&top).await.unwrap();
         let _ = c.user_media_stat(&top).await.unwrap();
 
@@ -96,7 +98,7 @@ fn live() {
         c.make_room_admin(&room, &st.user_id).await.unwrap();
         let _ = c.quarantine_room_media(&room).await.unwrap();
         c.kick(&room, &alex, Some("test".into())).await.unwrap();
-        let pid = c.purge_history(&room, 0, false).await.unwrap();
+        let pid = c.purge_history(&room, crate::fmt::now_ms(), false).await.unwrap();
         let _ = c.purge_status(&pid).await.unwrap();
         let last = rooms.rooms.last().unwrap().room_id.clone();
         let did = c.delete_room(&last, true, true, Some(st.user_id.clone()), Some("Moved".into()), Some("Bye".into())).await.unwrap();
