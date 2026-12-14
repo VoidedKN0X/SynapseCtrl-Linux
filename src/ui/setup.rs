@@ -30,6 +30,7 @@ use crate::ui::window::Window;
 pub fn first_page(win: &Window) -> adw::NavigationPage {
     let tv = adw::ToolbarView::new();
     let h = adw::HeaderBar::new();
+    h.add_css_class("tab-header");
     h.set_show_title(false);
     tv.add_top_bar(&h);
     tv.set_content(Some(&form(win, None, true)));

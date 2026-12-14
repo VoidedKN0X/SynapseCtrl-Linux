@@ -57,6 +57,7 @@
 "At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to add your servers again.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Als je ze vergeet, kun je alleen terug binnen door je servers opnieuw toe te voegen.",
 "At least {a0} digits, separate from your phone's PIN": "Minstens {a0} cijfers, los van de pincode van je telefoon",
 "At least {a0} files ({a1}) match (counted from the first part of the media lists). Synapse has no dry run.": "Minstens {a0} bestanden ({a1}) komen in aanmerking (geteld uit het eerste deel van de medialijsten). Synapse heeft geen proefrun.",
+"Back": "Terug",
 "Back to the server default": "Terug naar de standaard van de server",
 "Back up and restore": "Back-up en herstel",
 "Background checks": "Achtergrondcontroles",

@@ -15,8 +15,7 @@ ssh $SSH_OPTS "$PHONE" 'set -e
   install -m 755 "$d/synapsectrl" ~/.local/bin/synapsectrl
   sed "s#^Exec=synapsectrl#Exec=$HOME/.local/bin/synapsectrl#" "$d/com.vknxworks.SynapseCtrl.desktop" > ~/.local/share/applications/com.vknxworks.SynapseCtrl.desktop
   install -m 644 "$d/com.vknxworks.SynapseCtrl.png" ~/.local/share/icons/hicolor/256x256/apps/
-  # A running background instance keeps the old binary: restart it.
-  pkill -x synapsectrl 2>/dev/null || true
+  # A running instance keeps the old binary until it is closed; it is never killed from here.
   rm -rf "$d"
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
   update-desktop-database -q ~/.local/share/applications 2>/dev/null || true

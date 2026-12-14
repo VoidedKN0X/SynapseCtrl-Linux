@@ -127,8 +127,8 @@ fn stats_view(win: &Window, s: &MediaStats) -> gtk::Widget {
     let count: i64 = s.users.iter().map(|u| u.media_count).sum();
     let tiles = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     tiles.set_homogeneous(true);
-    tiles.set_margin_start(12);
-    tiles.set_margin_end(12);
+    tiles.set_margin_start(20);
+    tiles.set_margin_end(20);
     tiles.set_margin_top(4);
     tiles.append(&parts::stat_tile(t("Local media"), &fmt::bytes(bytes), Some(&f("{a0} files", &[("a0", &fmt::count(count))]))));
     tiles.append(&parts::stat_tile(t("Uploaders"), &fmt::count(s.total), Some(t("Users with local media"))));

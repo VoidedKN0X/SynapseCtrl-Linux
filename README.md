@@ -97,8 +97,17 @@ Everything SynapseCtrl for Android does, on a Linux phone:
 - **Back up and restore settings** to a file (the Android app's format): the privacy switches and
   the notification choices, never servers, tokens, the PIN or certificates.
 - **Several servers**, and sign-in with an admin password or a pasted access token.
-- System, Light, Dark and Pure black themes, colour from the system accent, reduce transparency, a
-  tablet layout, and English, Dutch, French and German following the phone's language.
+- **Ctrl Tonal look**, as in SynapseCtrl 1.11 for Android: every screen built from deep tones of one
+  colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
+  tone above the background with icons in small tiles, the Pulse ring with active users on the
+  Overview, round top-bar buttons, and the floating pill tab bar (see-through in the bar tone; the
+  selected tab on a soft accent pill with its name). Dark and light follow Phosh's dark-style setting
+  or your choice (System, Light, Dark, Pure black). **Colour from wallpaper** (on by default) takes the
+  tones from the phone's accent colour, otherwise from SynapseCtrl's teal; **Reduce transparency** makes
+  the tab bar solid. Switches tick through feedbackd. System fonts only (the phone's monospace font for
+  IDs and numbers). A tablet layout, and English, Dutch, French and German following the phone's
+  language.
+- **A hidden easter egg**: open the user @neo and the screen briefly turns into the Matrix.
 
 ### Push through ntfy
 
@@ -118,6 +127,14 @@ PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the ph
 scripts/make-release.sh                          # the release tarball
 cargo build && cargo test                        # quick check on a computer
 ```
+
+For checking screens on a phone, `SYNAPSECTRL_TEST=1` runs an instance with its own app id
+(`com.vknxworks.SynapseCtrl.Test`) and its own keyring items, next to your real one; with temporary
+`XDG_CONFIG_HOME`/`XDG_DATA_HOME`/`XDG_CACHE_HOME` it touches none of your data. `SYNAPSECTRL_TAB`
+(`overview`, `users`, `rooms`, `media`, `reports`) and `SYNAPSECTRL_PAGE` (`you`, `settings`,
+`user/@a:b`, …) open a screen, and `SYNAPSECTRL_TEST_SETUP="address,user,password"` with
+`SYNAPSECTRL_TEST_TRUST=<SHA-256 fingerprint as hex, no colons>` signs in to a test server. `scripts/make-icon.py` makes
+the app icon from the Android launcher icon.
 
 `cargo test live -- --ignored --test-threads 1` runs every admin API call against a test server named
 in `SYNAPSE_TEST_URL` (with `SYNAPSE_TEST_TOKEN` and, for a self-signed certificate,
@@ -144,3 +161,10 @@ channels, hiding notification text on the lock screen (that's Phosh's own settin
 "Forgot PIN?" with the phone's screen lock (no such prompt for apps; with a fingerprint enrolled it
 asks for that), and the Android Keystore/StrongBox (tokens and keys live in the keyring instead). On
 Android the ntfy app receives pushes; here SynapseCtrl subscribes to your ntfy server itself.
+**Colour from wallpaper**: Phosh offers apps no wallpaper colours (Material You), so SynapseCtrl works
+its tones out from the accent colour chosen in the phone's settings (libadwaita's system accent) the
+same way Android does from its own colour. **The tab bar's blur**: GTK can't blur what scrolls under a
+widget, so the bar is see-through without blur (solid with Reduce transparency). **The Pulse ring's
+glow** is drawn as soft wide strokes, as GTK has no blur for drawn shapes. **The app icon** is the
+Android one on its teal tile; Phosh has no themed (monochrome) icons. **The Matrix easter egg** uses
+Latin, Greek and Cyrillic glyphs instead of half-width katakana, which the phone's fonts often lack.

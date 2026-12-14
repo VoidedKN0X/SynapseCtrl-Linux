@@ -206,8 +206,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let head = gtk::Box::new(gtk::Orientation::Vertical, 6);
     head.set_margin_start(20);
     head.set_margin_end(20);
-    head.set_margin_top(6);
-    head.set_margin_bottom(10);
+    head.set_margin_top(18);
+    head.set_margin_bottom(14);
     let status = gtk::Label::builder().xalign(0.0).css_classes(["ov-status"]).build();
     let name_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let name = gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ov-display"]).build();
@@ -235,7 +235,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             let conn = session::connection();
             let st = server.as_ref().map(|s| state(&s.id)).unwrap_or_default();
             let online = conn.status.is_some() && conn.error.is_none();
-            status.set_label(&f("Synapse · {a0}", &[("a0", &if online { t("Online") } else { t("Offline") })]).to_uppercase());
+            status.set_label(&f("Synapse · {a0}", &[("a0", &if online { t("Online") } else { t("Offline") })]));
             if online { status.remove_css_class("offline") } else { status.add_css_class("offline") }
             name.set_label(&server.as_ref().map(|s| s.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| t("Overview").into()));
             let v = st.summary.as_ref().map(|s| s.status.version.clone()).or(conn.status.as_ref().map(|s| s.version.clone())).or(server.as_ref().map(|s| s.version.clone())).unwrap_or_default();
@@ -257,8 +257,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                     body.append(&parts::ring_hero(&s.users_active.map(fmt::count).unwrap_or_else(|| "—".into()), t("Users"), fraction, line.as_deref()));
                     let stats = gtk::Box::new(gtk::Orientation::Horizontal, 10);
                     stats.set_homogeneous(true);
-                    stats.set_margin_start(12);
-                    stats.set_margin_end(12);
+                    stats.set_margin_start(20);
+                    stats.set_margin_end(20);
                     stats.set_margin_top(4);
                     stats.append(&parts::stat_tile(t("Rooms"), &s.rooms.map(fmt::count).unwrap_or_else(|| "—".into()), None));
                     let media_sub = s.media.map(|m| if m.partial { f("{a0}+ files (biggest users)", &[("a0", &fmt::count(m.count))]) } else { f("{a0} files", &[("a0", &fmt::count(m.count))]) });

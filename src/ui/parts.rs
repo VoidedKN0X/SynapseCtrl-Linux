@@ -38,7 +38,7 @@ pub fn tab_title(text: &str, buttons: &[gtk::Widget]) -> gtk::Box {
     for w in buttons {
         b.append(w);
     }
-    b.set_margin_end(14);
+    b.set_margin_end(20);
     b
 }
 
@@ -636,44 +636,72 @@ pub fn pull_to_refresh(sc: &gtk::ScrolledWindow, f: impl Fn() + 'static) {
     });
 }
 
-/// The Pulse hero (PulseRingHero): one glowing ring, lit for `fraction`, with a big value and a label
-/// inside, and a line under it.
+/// The Pulse hero (PulseRingHero, CtrlHeroRing): one glowing 236 ring, lit for `fraction` with the
+/// accent running lighter halfway round, filling up when it appears, with a big value and a label
+/// inside and a line under it.
 pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) -> gtk::Box {
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    root.set_margin_top(4);
-    root.set_margin_bottom(8);
-    let size = 210;
-    let area = gtk::DrawingArea::builder().content_width(size).content_height(size).halign(gtk::Align::Center).build();
-    let fr = fraction.clamp(0.0, 1.0);
+    const SIZE: i32 = 236;
+    const STROKE: f64 = 18.0;
+    let root = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    root.add_css_class("ring-hero");
+    let area = gtk::DrawingArea::builder().content_width(SIZE).content_height(SIZE).halign(gtk::Align::Center).build();
+    let shown = Rc::new(Cell::new(0.0f64));
+    let target = fraction.clamp(0.0, 1.0);
+    let sh = shown.clone();
     area.set_draw_func(move |_, cr, w, h| {
-        let (w, h) = (w as f64, h as f64);
-        let r = w.min(h) / 2.0 - 12.0;
-        let (cx, cy) = (w / 2.0, h / 2.0);
-        let accent = crate::theme::accent_text();
-        let muted = crate::theme::muted();
-        cr.set_line_width(14.0);
-        cr.set_line_cap(gtk::cairo::LineCap::Round);
-        cr.set_source_rgba(muted.red() as f64, muted.green() as f64, muted.blue() as f64, 0.22);
+        let pal = crate::theme::palette();
+        let size = w.min(h) as f64;
+        let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
+        let r = size / 2.0 - (STROKE / 2.0 + 8.0);
+        let set = |c: crate::theme::Rgb, a: f64| cr.set_source_rgba(c.0 as f64, c.1 as f64, c.2 as f64, a);
+        set(pal.ring_track, 1.0);
+        cr.set_line_width(STROKE);
         cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
         let _ = cr.stroke();
-        if fr > 0.0 {
-            let start = -std::f64::consts::FRAC_PI_2;
-            // A soft glow under the lit part, then the ring itself.
-            cr.set_line_width(24.0);
-            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 0.16);
-            cr.arc(cx, cy, r, start, start + fr * std::f64::consts::TAU);
+        let sweep = sh.get() * std::f64::consts::TAU;
+        if sweep <= 0.0 {
+            return;
+        }
+        let start = -std::f64::consts::FRAC_PI_2;
+        let light = pal.accent.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
+        // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
+        let glow = if pal.dark { 0.55 } else { 0.35 };
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        for (extra, a) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
+            set(pal.accent, glow * a);
+            cr.set_line_width(STROKE + extra);
+            cr.arc(cx, cy, r, start, start + sweep);
             let _ = cr.stroke();
-            cr.set_line_width(14.0);
-            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 1.0);
-            cr.arc(cx, cy, r, start, start + fr * std::f64::consts::TAU);
+        }
+        // Drawn in short pieces so the colour runs along the ring: accent, lighter halfway round, accent.
+        cr.set_line_width(STROKE);
+        let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let a0 = start + sweep * i as f64 / n as f64;
+            let a1 = start + sweep * (i + 1) as f64 / n as f64;
+            let pos = ((a0 + a1) / 2.0 - start) / std::f64::consts::TAU;
+            let f = 1.0 - (pos * 2.0 - 1.0).abs();
+            set(pal.accent.lerp(light, f as f32), 1.0);
+            cr.set_line_cap(if i > 0 && i + 1 < n { gtk::cairo::LineCap::Butt } else { gtk::cairo::LineCap::Round });
+            cr.arc(cx, cy, r, a0, a1 + 0.002);
             let _ = cr.stroke();
         }
     });
+    // Fills up like the Android ring (tween 900 ms).
+    let begin = std::time::Instant::now();
+    area.add_tick_callback(move |a, _| {
+        let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
+        shown.set(target * (1.0 - (1.0 - p).powi(3)));
+        a.queue_draw();
+        if p >= 1.0 { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
+    });
     let a2 = area.downgrade();
-    adw::StyleManager::default().connect_dark_notify(move |_| {
-        if let Some(a) = a2.upgrade() {
+    crate::theme::on_change(move || match a2.upgrade() {
+        Some(a) => {
             a.queue_draw();
+            true
         }
+        None => false,
     });
     let over = gtk::Overlay::new();
     over.set_child(Some(&area));
@@ -681,7 +709,12 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
     let inner = gtk::Box::new(gtk::Orientation::Vertical, 0);
     inner.set_valign(gtk::Align::Center);
     inner.set_halign(gtk::Align::Center);
-    let v = gtk::Label::builder().label(value).css_classes(["hero-ring-value"]).max_width_chars(7).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    let v = gtk::Label::builder().label(value).css_classes(["hero-ring-value"]).max_width_chars(6).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    // Long numbers get smaller to fit inside the ring (TextAutoSize, 56 down to 26).
+    let n = value.chars().count();
+    if n > 5 {
+        v.add_css_class(if n > 8 { "smallest" } else { "smaller" });
+    }
     inner.append(&v);
     inner.append(&gtk::Label::builder().label(label).css_classes(["hero-ring-label"]).build());
     over.add_overlay(&inner);

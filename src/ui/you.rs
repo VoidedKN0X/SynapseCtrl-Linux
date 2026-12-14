@@ -41,21 +41,21 @@ fn content(win: &Window) -> gtk::Box {
     let conn = session::connection();
 
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    head.set_margin_start(22);
-    head.set_margin_end(22);
+    head.set_margin_start(20);
+    head.set_margin_end(20);
     head.set_margin_top(8);
     head.set_margin_bottom(16);
-    let tile = gtk::Box::builder().css_classes(["hero"]).width_request(68).height_request(68).valign(gtk::Align::Center).build();
+    let tile = gtk::Box::builder().css_classes(["avatar-hero"]).width_request(68).height_request(68).valign(gtk::Align::Center).build();
     tile.set_halign(gtk::Align::Start);
     match server.as_ref().and_then(|s| s.initial()) {
-        Some(i) => tile.append(&gtk::Label::builder().label(i).hexpand(true).css_classes(["title-1"]).build()),
+        Some(i) => tile.append(&gtk::Label::builder().label(i).hexpand(true).css_classes(["avatar-initial"]).build()),
         None => tile.append(&gtk::Image::builder().icon_name(if server.is_some() { "avatar-default-symbolic" } else { "network-server-symbolic" }).pixel_size(30).hexpand(true).build()),
     }
     head.append(&tile);
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(server.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t("Not connected").into())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build());
+    texts.append(&gtk::Label::builder().label(server.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t("Not connected").into())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build());
     match &server {
         Some(s) => {
             texts.append(&gtk::Label::builder().label(s.display_url()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build());

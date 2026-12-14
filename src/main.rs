@@ -20,6 +20,17 @@ static BACKGROUND: AtomicBool = AtomicBool::new(false);
 
 pub const APP_ID: &str = "com.vknxworks.SynapseCtrl";
 
+/// The app id; test runs (SYNAPSECTRL_TEST=1) have their own, with their own keyring items, so they
+/// never talk to the real instance or read its keys.
+pub fn app_id() -> &'static str {
+    if test_mode() { "com.vknxworks.SynapseCtrl.Test" } else { APP_ID }
+}
+
+pub fn test_mode() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("SYNAPSECTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+}
+
 /// Debug output with SYNAPSECTRL_DEBUG set (never anything secret).
 pub fn debug(msg: &str) {
     if std::env::var_os("SYNAPSECTRL_DEBUG").is_some() {
@@ -30,11 +41,10 @@ pub fn debug(msg: &str) {
 fn main() -> gtk::glib::ExitCode {
     let _ = rt::rt();
     gio::resources_register_include!("synapsectrl.gresource").expect("bundled resources");
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
         let p = data::prefs::load();
-        theme::init("/com/vknxworks/SynapseCtrl", &p.theme);
-        theme::set_options(p.system_accent, p.reduce_transparency);
+        theme::init("/com/vknxworks/SynapseCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         let quit = gio::SimpleAction::new("quit", None);
         let a = app.clone();
         quit.connect_activate(move |_, _| a.quit());

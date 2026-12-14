@@ -8,29 +8,40 @@ use crate::data::session;
 use crate::i18n::t;
 use crate::ui::window::Window;
 
-/// The profile picture, top right on every main screen: the active server's first letter.
+/// The profile picture, top right on every main screen (ProfileButton): a 44 round button in the card
+/// tone with a thin edge, the active server's first letter, and a small accent dot while connected.
 pub fn avatar(win: &Window) -> gtk::Widget {
-    let b = gtk::Button::builder().tooltip_text(t("You")).css_classes(["profile-button"]).valign(gtk::Align::Center).build();
+    let b = gtk::Button::builder().tooltip_text(t("You")).css_classes(["profile-button"]).valign(gtk::Align::Center).halign(gtk::Align::Center).build();
+    let badge = gtk::Box::builder().css_classes(["avatar-badge"]).halign(gtk::Align::End).valign(gtk::Align::End).can_target(false).build();
     let fill = {
-        let b = b.clone();
-        move || match session::active().and_then(|s| s.initial()) {
-            Some(i) => {
-                b.set_icon_name("");
-                b.set_label(&i);
+        let (b, badge) = (b.clone(), badge.clone());
+        move || {
+            match session::active().and_then(|s| s.initial()) {
+                Some(i) => {
+                    b.set_icon_name("");
+                    b.set_label(&i);
+                }
+                None => b.set_icon_name(if session::active().is_some() { "avatar-default-symbolic" } else { "network-server-symbolic" }),
             }
-            None => b.set_icon_name(if session::active().is_some() { "avatar-default-symbolic" } else { "network-server-symbolic" }),
+            let c = session::connection();
+            badge.set_visible(c.status.is_some() && c.error.is_none());
         }
     };
     fill();
+    let f2 = fill.clone();
     session::watch_active(&b, fill);
+    session::watch_connection(&b, f2);
     let w = win.clone();
     b.connect_clicked(move |_| crate::ui::you::open(&w));
-    b.upcast()
+    let o = gtk::Overlay::builder().child(&b).width_request(48).height_request(48).valign(gtk::Align::Center).build();
+    o.add_overlay(&badge);
+    o.upcast()
 }
 
 /// The header of a main tab: the wordmark on the left, the profile picture on the right.
 pub fn tab_header(win: &Window) -> adw::HeaderBar {
     let h = adw::HeaderBar::new();
+    h.add_css_class("tab-header");
     h.set_show_title(false);
     h.set_show_end_title_buttons(false);
     h.set_show_start_title_buttons(false);
@@ -39,9 +50,56 @@ pub fn tab_header(win: &Window) -> adw::HeaderBar {
     h
 }
 
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, in the see-through
+/// bar tone with a thin edge and a soft shadow. The selected tab is a soft pill of a deeper accent tone
+/// with its icon and name; the others show just their icon.
+fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::ui::util::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, img, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, img, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            img.set_pixel_size(if sel { 18 } else { 20 });
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
-    let tabs: [(&str, &str, &str); 5] = [
+    let tabs: [(&'static str, &'static str, &'static str); 5] = [
         ("overview", t("Overview"), "view-grid-symbolic"),
         ("users", t("Users"), "system-users-symbolic"),
         ("rooms", t("Rooms"), "chat-message-new-symbolic"),
@@ -64,12 +122,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
         headers.push(h);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bar.add_css_class("ctrl-tabbar");
-    bar.set_halign(gtk::Align::Center);
-    bar.set_valign(gtk::Align::End);
-    bar.append(&switcher);
+    let bar = tab_bar(&stack, &tabs);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);

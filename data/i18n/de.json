@@ -57,6 +57,7 @@
 "At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to add your servers again.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones. Wenn du sie vergisst, musst du deine Server erneut hinzufügen.",
 "At least {a0} digits, separate from your phone's PIN": "Mindestens {a0} Ziffern, getrennt von der PIN deines Smartphones",
 "At least {a0} files ({a1}) match (counted from the first part of the media lists). Synapse has no dry run.": "Mindestens {a0} Dateien ({a1}) passen (gezählt im ersten Teil der Medienlisten). Synapse hat keinen Probelauf.",
+"Back": "Zurück",
 "Back to the server default": "Zurück zum Server-Standard",
 "Back up and restore": "Sichern und wiederherstellen",
 "Background checks": "Hintergrundprüfungen",
