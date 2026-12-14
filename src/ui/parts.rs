@@ -263,12 +263,12 @@ pub fn connection_banner(win: &Window) -> gtk::Box {
                     ApiError::Unauthorized(_) => t("Sign in again"),
                     _ => t("Change address or sign-in"),
                 };
-                let btn = gtk::Button::builder().label(label).css_classes(["flat"]).build();
+                let btn = banner_button(label);
                 let (w, id) = (win.clone(), server.id.clone());
                 btn.connect_clicked(move |_| crate::ui::setup::open_edit(&w, &id));
                 buttons.append(&btn);
             }
-            let retry = gtk::Button::builder().label(t("Retry")).css_classes(["flat"]).build();
+            let retry = banner_button(t("Retry"));
             retry.connect_clicked(|_| session::refresh_status());
             buttons.append(&retry);
             b.append(&buttons);
@@ -279,6 +279,12 @@ pub fn connection_banner(win: &Window) -> gtk::Box {
     let f2 = fill.clone();
     session::watch_connection(&holder, move || f2());
     holder
+}
+
+/// A banner action whose label wraps, so two of them fit a phone's width in every language.
+fn banner_button(label: &str) -> gtk::Button {
+    let l = gtk::Label::builder().label(label).wrap(true).justify(gtk::Justification::Center).build();
+    gtk::Button::builder().child(&l).css_classes(["flat"]).build()
 }
 
 // ---------------------------------------------------------------- running changes
