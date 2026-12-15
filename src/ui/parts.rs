@@ -207,7 +207,13 @@ pub fn avatar(mxc: Option<&str>, label: &str, size: i32) -> gtk::Widget {
     rt::spawn_local(async move {
         let q = vec![("width".to_string(), "96".to_string()), ("height".to_string(), "96".to_string()), ("method".to_string(), "crop".to_string())];
         let (s2, m2) = (server.clone(), media.clone());
-        let r = rt::run(async move { c.bytes(&["thumbnail", &s2, &m2], &q, 512_000).await }).await;
+        // At most 6 thumbnails at a time (a long user or room list never opens hundreds of requests).
+        static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(6);
+        let r = rt::run(async move {
+            let _turn = GATE.acquire().await;
+            c.bytes(&["thumbnail", &s2, &m2], &q, 512_000).await
+        })
+        .await;
         match r {
             // The network failed, which says nothing about the picture: try again next time.
             Err(_) => {}
@@ -569,6 +575,15 @@ pub fn error_block(e: &anyhow::Error, retry: impl Fn() + 'static) -> gtk::Box {
     let r = gtk::Button::builder().label(t("Retry")).css_classes(["flat"]).halign(gtk::Align::Start).build();
     r.connect_clicked(move |_| retry());
     b.append(&r);
+    // While the connection banner at the top says what's wrong (with its own Retry): not twice.
+    let hide = |b: &gtk::Box| b.set_visible(!session::connection().error.is_some_and(|e| !matches!(e, ApiError::Locked)));
+    hide(&b);
+    let w = b.downgrade();
+    session::watch_connection(&b, move || {
+        if let Some(b) = w.upgrade() {
+            hide(&b);
+        }
+    });
     b
 }
 
