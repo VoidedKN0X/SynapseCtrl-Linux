@@ -356,7 +356,7 @@ pub fn lock_screen(win: &Window) {
         forgot.connect_clicked(move |_| forgot_pin(&win, &p));
     }
     watch_lockout(&p, normal.clone());
-    let page = adw::NavigationPage::builder().title(t("Locked")).tag("lock").can_pop(false).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
+    let page = adw::NavigationPage::builder().title(t("Locked")).can_pop(false).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
     win.nav().push(&page);
     p.root.grab_focus();
     // Offered straight away on every lock, once the window is on screen.
@@ -432,7 +432,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     };
     p.set_message(&message(), false);
     p.show_dots(0);
-    let page = adw::NavigationPage::builder().title(title).tag("pin").child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
+    let page = adw::NavigationPage::builder().title(title).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
     let done = Rc::new(done);
     let wrong: Rc<dyn Fn(&str)> = {
         let p = p.clone();
@@ -639,7 +639,7 @@ async fn confirm_prompt(win: &Window) -> bool {
     let normal: Rc<dyn Fn() -> String> = Rc::new(|| t("SynapseCtrl is about to change something on your server. Enter your app PIN or use your fingerprint.").into());
     p.set_message(&normal(), false);
     p.show_dots(lock::pin_length());
-    let page = adw::NavigationPage::builder().title(t("Confirm the change")).tag("confirm").child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
+    let page = adw::NavigationPage::builder().title(t("Confirm the change")).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
     let done = Rc::new(Cell::new(false));
     let finish: Rc<dyn Fn(bool)> = {
         let (tx, done, win, page) = (tx.clone(), done.clone(), win.clone(), page.clone());

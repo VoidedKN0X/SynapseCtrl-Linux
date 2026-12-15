@@ -32,7 +32,6 @@ pub fn open(win: &Window) {
     let f3 = fill.clone();
     servers::watch(&holder, move || f3());
     let (page, _) = widgets::page(t("You"), &widgets::scroll(&holder));
-    page.set_tag(Some("you"));
     win.push(&page);
 }
 
