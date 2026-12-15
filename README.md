@@ -134,7 +134,7 @@ For checking screens on a phone, `SYNAPSECTRL_TEST=1` runs an instance with its 
 (`overview`, `users`, `rooms`, `media`, `reports`) and `SYNAPSECTRL_PAGE` (`you`, `settings`,
 `user/@a:b`, …) open a screen, and `SYNAPSECTRL_TEST_SETUP="address,user,password"` with
 `SYNAPSECTRL_TEST_TRUST=<SHA-256 fingerprint as hex, no colons>` signs in to a test server. `scripts/make-icon.py` makes
-the app icon from the Android launcher icon. `SYNAPSECTRL_TEST_FRAMES=<seconds>` scrolls the open tab's list for 4 s after that many seconds and prints the frame times; `CTRL_BLUR=0` turns the blur off and `CTRL_BLUR_RADIUS=<px>` changes its radius (15 by default).
+the app icon from the Android launcher icon. In builds with the `testhooks` feature, `SYNAPSECTRL_TEST_FRAMES=<seconds>` scrolls the open tab's list for 4 s after that many seconds and prints the frame times; `CTRL_BLUR=0` turns the blur off and `CTRL_BLUR_RADIUS=<dp>` changes its radius (44 dp, as on Android).
 
 `cargo test live -- --ignored --test-threads 1` runs every admin API call against a test server named
 in `SYNAPSE_TEST_URL` (with `SYNAPSE_TEST_TOKEN` and, for a self-signed certificate,
@@ -163,7 +163,6 @@ asks for that), and the Android Keystore/StrongBox (tokens and keys live in the 
 Android the ntfy app receives pushes; here SynapseCtrl subscribes to your ntfy server itself.
 **Colour from wallpaper**: Phosh offers apps no wallpaper colours (Material You), so SynapseCtrl works
 its tones out from the accent colour chosen in the phone's settings (libadwaita's system accent) the
-same way Android does from its own colour. **The Pulse ring's
-glow** is drawn as soft wide strokes, as GTK has no blur for drawn shapes. **The app icon** is the
+same way Android does from its own colour. **The app icon** is the
 Android one on its teal tile; Phosh has no themed (monochrome) icons. **The Matrix easter egg** uses
 Latin, Greek and Cyrillic glyphs instead of half-width katakana, which the phone's fonts often lack.

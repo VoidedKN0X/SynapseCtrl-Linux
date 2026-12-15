@@ -648,6 +648,7 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
     let shown = Rc::new(Cell::new(0.0f64));
     let target = fraction.clamp(0.0, 1.0);
     let sh = shown.clone();
+    let sg = shown.clone();
     area.set_draw_func(move |_, cr, w, h| {
         let pal = crate::theme::palette();
         let size = w.min(h) as f64;
@@ -664,15 +665,6 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
         }
         let start = -std::f64::consts::FRAC_PI_2;
         let light = pal.accent.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
-        // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
-        let glow = if pal.dark { 0.55 } else { 0.35 };
-        cr.set_line_cap(gtk::cairo::LineCap::Round);
-        for (extra, a) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
-            set(pal.accent, glow * a);
-            cr.set_line_width(STROKE + extra);
-            cr.arc(cx, cy, r, start, start + sweep);
-            let _ = cr.stroke();
-        }
         // Drawn in short pieces so the colour runs along the ring: accent, lighter halfway round, accent.
         cr.set_line_width(STROKE);
         let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
@@ -704,7 +696,25 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
         None => false,
     });
     let over = gtk::Overlay::new();
-    over.set_child(Some(&area));
+    // The glow (CtrlHeroRing): the lit arc at 55% (35% in light mode) under the ring, blurred 14 like
+    // Compose's blur(14.dp) (glow.rs).
+    let glow = crate::ui::glow::Glow::new(&area, 14.0, move |cr, w, h| {
+        let sweep = sg.get() * std::f64::consts::TAU;
+        if sweep <= 0.0 {
+            return;
+        }
+        let pal = crate::theme::palette();
+        let c = pal.accent;
+        let stroke = STROKE as f64;
+        let r = w.min(h) as f64 / 2.0 - (stroke / 2.0 + 8.0);
+        let start = -std::f64::consts::FRAC_PI_2;
+        cr.set_source_rgba(c.0 as f64, c.1 as f64, c.2 as f64, if pal.dark { 0.55 } else { 0.35 });
+        cr.set_line_width(stroke);
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        cr.arc(w as f64 / 2.0, h as f64 / 2.0, r, start, start + sweep);
+        let _ = cr.stroke();
+    });
+    over.set_child(Some(&glow));
     over.set_halign(gtk::Align::Center);
     let inner = gtk::Box::new(gtk::Orientation::Vertical, 0);
     inner.set_valign(gtk::Align::Center);
