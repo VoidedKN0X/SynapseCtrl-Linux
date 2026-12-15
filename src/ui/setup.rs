@@ -405,6 +405,7 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
 fn show_connected(win: &Window, result_box: &gtk::Box, stack: &gtk::Stack, existing: Option<Server>, existing_secrets: Option<Secrets>, c: Connected) {
     while let Some(ch) = result_box.first_child() {
         result_box.remove(&ch);
+        crate::ui::release::removed(&ch);
     }
     let head = gtk::Box::new(gtk::Orientation::Vertical, 6);
     head.set_margin_start(22);

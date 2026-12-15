@@ -18,7 +18,7 @@ pub struct Connection {
     pub error: Option<ApiError>,
 }
 
-type Watchers = RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, Rc<dyn Fn()>)>>;
+type Watchers = RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn()>)>>;
 
 thread_local! {
     static CONNECTION: RefCell<Connection> = RefCell::new(Connection { loading: true, ..Default::default() });
@@ -58,8 +58,8 @@ pub fn read_only() -> bool {
 fn call(list: &'static std::thread::LocalKey<Watchers>) {
     let fs: Vec<_> = list.with(|w| {
         let mut w = w.borrow_mut();
-        w.retain(|(r, _)| r.upgrade().is_some());
-        w.iter().map(|(_, f)| f.clone()).collect()
+        w.retain(|(r, f)| r.upgrade().is_some() && f.strong_count() > 0);
+        w.iter().filter_map(|(_, f)| f.upgrade()).collect()
     });
     for f in fs {
         f();
@@ -70,14 +70,14 @@ fn call(list: &'static std::thread::LocalKey<Watchers>) {
 pub fn watch_active(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn() + 'static) {
     use gtk::prelude::*;
     let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
-    ACTIVE_WATCHERS.with(|w| w.borrow_mut().push((weak, Rc::new(f))));
+    ACTIVE_WATCHERS.with(|w| w.borrow_mut().push((weak, crate::ui::release::tie(owner, Rc::new(f)))));
 }
 
 /// Calls `f` when the connection status changes, while `owner` is alive.
 pub fn watch_connection(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn() + 'static) {
     use gtk::prelude::*;
     let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
-    CONNECTION_WATCHERS.with(|w| w.borrow_mut().push((weak, Rc::new(f))));
+    CONNECTION_WATCHERS.with(|w| w.borrow_mut().push((weak, crate::ui::release::tie(owner, Rc::new(f)))));
 }
 
 /// Opens server `id`.

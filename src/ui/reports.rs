@@ -84,6 +84,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             View::Users => {
                 while let Some(c) = users_holder.first_child() {
                     users_holder.remove(&c);
+                    crate::ui::release::removed(&c);
                 }
                 users_holder.append(&user_reports(&win));
                 stack.set_visible_child_name("users");
@@ -91,6 +92,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             View::Federation => {
                 while let Some(c) = fed_holder.first_child() {
                     fed_holder.remove(&c);
+                    crate::ui::release::removed(&c);
                 }
                 fed_holder.append(&federation_list(&win, true));
                 stack.set_visible_child_name("federation");

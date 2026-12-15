@@ -49,6 +49,7 @@ fn note(text: &str) -> gtk::ListBoxRow {
 fn fill(win: &Window, body: &gtk::Box, rebuild: &Rc<dyn Fn()>) {
     while let Some(c) = body.first_child() {
         body.remove(&c);
+        crate::ui::release::removed(&c);
     }
     let s = prefs::load();
     let intro = widgets::text(t("Synapse can't send notifications itself, so SynapseCtrl checks your servers in the background and tells you about new event reports, health checks that start failing (discovery, federation, calls), servers that can't be reached, new users and media storage over a limit. Push through ntfy can start that check at once. The checks only read; nothing changes on your servers."), &["dim-label"]);

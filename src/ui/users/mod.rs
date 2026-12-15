@@ -192,6 +192,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         move |q: &str| {
             while let Some(c) = find.first_child() {
                 find.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let Some(email) = threepid::email(q) else { return };
             let g = widgets::Group::new(None);

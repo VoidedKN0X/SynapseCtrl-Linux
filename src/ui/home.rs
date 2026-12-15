@@ -61,7 +61,7 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
     let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::from_icon_name(icon_name);
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -148,6 +148,21 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     if let Ok(p) = crate::hook!("SYNAPSECTRL_PAGE") {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || crate::ui::open_target(&w, &p));
+    }
+    // SYNAPSECTRL_TEST_SOAK=<secs> (testhooks builds): every few seconds the next tab or screen, for long runs.
+    #[cfg(feature = "testhooks")]
+    {
+        use crate::ui::soak::Step;
+        let mut steps: Vec<Step> = vec![];
+        for tab in ["overview", "users", "rooms", "media", "reports"] {
+            let s = stack.clone();
+            steps.push((tab, std::rc::Rc::new(move || s.set_visible_child_name(tab))));
+        }
+        for p in ["you", "settings", "notifications", "servers", "invites", "federation", "notice", "user/@anna:test.lan", "room/!r1:test.lan", "create-user"] {
+            let w = win.clone();
+            steps.push((p, std::rc::Rc::new(move || crate::ui::open_target(&w, p))));
+        }
+        crate::ui::soak::start(win.widget(), "SYNAPSECTRL_TEST_SOAK", "SYNAPSECTRL_TEST_FONT", steps);
     }
     // SYNAPSECTRL_TEST_FRAMES=12 (testhooks builds): after 12 s, scrolls the open tab's list for 4 s and prints
     // the frame times.

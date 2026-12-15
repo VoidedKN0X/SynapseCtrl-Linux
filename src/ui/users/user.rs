@@ -61,6 +61,7 @@ fn load(ctx: &Rc<Ctx>) {
     if ctx.info.borrow().is_none() {
         while let Some(c) = ctx.holder.first_child() {
             ctx.holder.remove(&c);
+            crate::ui::release::removed(&c);
         }
         ctx.holder.append(&widgets::loading());
     }
@@ -74,6 +75,7 @@ fn load(ctx: &Rc<Ctx>) {
         .await;
         while let Some(c) = ctx.holder.first_child() {
             ctx.holder.remove(&c);
+            crate::ui::release::removed(&c);
         }
         match r {
             Ok(info) => {
@@ -598,6 +600,7 @@ fn threepids_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
         Rc::new(move || {
             while let Some(c) = items.first_child() {
                 items.remove(&c);
+                crate::ui::release::removed(&c);
             }
             if list.borrow().is_empty() {
                 items.append(&widgets::text(t("None"), &["dim-label"]));

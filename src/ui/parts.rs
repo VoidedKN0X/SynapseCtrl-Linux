@@ -242,6 +242,7 @@ pub fn connection_banner(win: &Window) -> gtk::Box {
         move || {
             while let Some(c) = holder.first_child() {
                 holder.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let (Some(server), Some(error)) = (session::active(), session::connection().error) else { return };
             if matches!(error, ApiError::Locked) {
@@ -473,6 +474,7 @@ impl<T: Send + 'static> Paged<T> {
     fn clear_status(&self) {
         while let Some(c) = self.status.first_child() {
             self.status.remove(&c);
+            crate::ui::release::removed(&c);
         }
     }
 
@@ -516,9 +518,11 @@ impl<T: Send + 'static> Paged<T> {
                     if first {
                         while let Some(c) = me.list.first_child() {
                             me.list.remove(&c);
+                            crate::ui::release::removed(&c);
                         }
                         while let Some(c) = me.head.first_child() {
                             me.head.remove(&c);
+                            crate::ui::release::removed(&c);
                         }
                         me.has_items.set(false);
                     }
@@ -550,9 +554,11 @@ impl<T: Send + 'static> Paged<T> {
                         if first {
                             while let Some(c) = me.list.first_child() {
                                 me.list.remove(&c);
+                                crate::ui::release::removed(&c);
                             }
                             while let Some(c) = me.head.first_child() {
                                 me.head.remove(&c);
+                                crate::ui::release::removed(&c);
                             }
                             me.has_items.set(false);
                         }

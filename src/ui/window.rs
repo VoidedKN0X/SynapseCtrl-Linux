@@ -38,6 +38,7 @@ impl Window {
             .height_request(294)
             .content(&overlay)
             .build();
+        crate::ui::release::watch(&win, &nav);
         let overlay = overlay.clone();
         // With notifications on, closing the window keeps the checks running in the background.
         win.connect_close_request(|w| {

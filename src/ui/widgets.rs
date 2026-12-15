@@ -335,6 +335,8 @@ impl<T: Send + 'static> Loader<T> {
                     let w = (me.show)(v);
                     if let Some(old) = me.stack.child_by_name("content") {
                         me.stack.remove(&old);
+                        // Never shown again: its handlers (often holding this loader) go (release.rs).
+                        crate::ui::release::removed(&old);
                     }
                     me.stack.add_named(&w, Some("content"));
                     me.stack.set_visible_child_name("content");
@@ -343,6 +345,8 @@ impl<T: Send + 'static> Loader<T> {
                     crate::data::session::report_error(&e);
                     if let Some(old) = me.stack.child_by_name("error") {
                         me.stack.remove(&old);
+                        // Never shown again: its handlers (often holding this loader) go (release.rs).
+                        crate::ui::release::removed(&old);
                     }
                     let m2 = me.clone();
                     let v = error_view(&e, move || m2.reload());

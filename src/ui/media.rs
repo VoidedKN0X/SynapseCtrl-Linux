@@ -100,6 +100,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         move || {
             while let Some(c) = tools.first_child() {
                 tools.remove(&c);
+                crate::ui::release::removed(&c);
             }
             if !session::read_only() {
                 tools.append(&cleanup(&w, &l));

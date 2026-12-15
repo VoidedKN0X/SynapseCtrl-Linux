@@ -112,6 +112,8 @@ pub fn open(win: &Window, initial_user: &str) {
     }
     {
         let r = refresh.clone();
+        // The buffer isn't a widget (release.rs doesn't drop its handlers): drop them with the view.
+        crate::ui::release::on_close(&tv, { let b: gtk::glib::Object = tv.buffer().upcast(); move || unsafe { gtk::glib::gobject_ffi::g_signal_handlers_destroy(b.as_ptr()) } });
         tv.buffer().connect_changed(move |_| r());
     }
     let r: Rc<dyn Fn()> = refresh.clone();

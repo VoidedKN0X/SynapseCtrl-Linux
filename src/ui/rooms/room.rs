@@ -54,6 +54,7 @@ fn load(ctx: &Rc<Ctx>) {
     if !ctx.loaded.get() {
         while let Some(c) = ctx.holder.first_child() {
             ctx.holder.remove(&c);
+            crate::ui::release::removed(&c);
         }
         ctx.holder.append(&widgets::loading());
     }
@@ -76,6 +77,7 @@ fn load(ctx: &Rc<Ctx>) {
         .await;
         while let Some(c) = ctx.holder.first_child() {
             ctx.holder.remove(&c);
+            crate::ui::release::removed(&c);
         }
         match r {
             Ok(i) => {
@@ -458,6 +460,7 @@ fn job_progress(ctx: &Rc<Ctx>, job: Job) {
                         state.set_label(if ds.status == "active" { t("Removing members and purging history") } else { t("Waiting to start") });
                         while let Some(ch) = extra.first_child() {
                             extra.remove(&ch);
+                            crate::ui::release::removed(&ch);
                         }
                         if !ds.kicked.is_empty() {
                             extra.append(&widgets::text(&f("{a0} members removed", &[("a0", &ds.kicked.len())]), &["caption"]));

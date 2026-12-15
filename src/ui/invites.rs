@@ -207,6 +207,7 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
         Rc::new(move || {
             while let Some(c) = exp_holder.first_child() {
                 exp_holder.remove(&c);
+                crate::ui::release::removed(&c);
             }
             if let (true, Some(until)) = (keep.get(), existing.as_ref().and_then(|e| e.expiry_time)) {
                 exp_holder.append(&gtk::Label::builder().label(t("Valid until")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
