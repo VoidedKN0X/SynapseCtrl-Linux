@@ -15,7 +15,7 @@ pub fn error_message(e: &ApiError, host: &str) -> String {
         ApiError::BadLogin(_) => t("Wrong username or password, or the server refused the login.").into(),
         ApiError::Unauthorized(_) => t("The access token doesn't work any more (logged out or expired). Sign in again.").into(),
         ApiError::NotAdmin => t("This account isn't a server admin. Make it one on the server (see the README), or sign in with an admin account.").into(),
-        ApiError::AdminApiUnavailable(code) => f("{a0} answers, but not on /_synapse/admin (HTTP {a1}). If you restricted the admin API to your network, use Synapse's LAN address here, like http://192.168.1.20:8008.", &[("a0", &host), ("a1", code)]),
+        ApiError::AdminApiUnavailable(code) => f("{a0} answers, but not on /_synapse/admin (HTTP {a1}). If you restricted the admin API to your network, use Synapse's LAN address here, like http://192.168.0.20:8008.", &[("a0", &host), ("a1", code)]),
         ApiError::NoPasswordLogin => f("{a0} doesn't offer password login (it may use single sign-on or Matrix Authentication Service). Paste an access token from an admin account instead.", &[("a0", &host)]),
         ApiError::Forbidden(_) => t("Synapse refused this request.").into(),
         ApiError::NotSynapse => f("{a0} answered, but not like Synapse. Check the address: it should be where Synapse itself answers.", &[("a0", &host)]),

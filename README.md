@@ -21,7 +21,7 @@ sh install.sh
 ## Getting started
 
 1. Open SynapseCtrl and enter the address where Synapse answers, like `https://chat.example.org`,
-   or its LAN address like `http://192.168.1.20:8008`. Without `http://`, SynapseCtrl uses HTTPS. It
+   or its LAN address like `http://192.168.0.20:8008`. Without `http://`, SynapseCtrl uses HTTPS. It
    only ever connects to this exact address; there's no second or fallback address. Plain HTTP is
    only allowed for addresses on your own network or tailnet (private and Tailscale addresses,
    `.lan`, `.local`, `.home.arpa`, `.internal`, `.ts.net` and single-label names, which must also

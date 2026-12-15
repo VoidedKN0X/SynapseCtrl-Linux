@@ -104,7 +104,7 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
         icon.set_size_request(72, 72);
         intro.append(&icon);
         intro.append(&gtk::Label::builder().label(t("Add your Synapse server")).xalign(0.0).wrap(true).css_classes(["title-1"]).build());
-        intro.append(&widgets::text(t("Enter the address of your Synapse server and sign in with an account that is a server admin. If /_synapse/admin is only open on your network, use Synapse's LAN address, like http://192.168.1.20:8008."), &["dim-label"]));
+        intro.append(&widgets::text(t("Enter the address of your Synapse server and sign in with an account that is a server admin. If /_synapse/admin is only open on your network, use Synapse's LAN address, like http://192.168.0.20:8008."), &["dim-label"]));
         body.append(&intro);
     }
     let stack = gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).vhomogeneous(false).build();

@@ -23,7 +23,7 @@ pub struct Server {
     /// What the user calls it; defaults to the server name (example.org).
     pub name: String,
     /// Base address of Synapse's HTTP listener without a path, e.g. https://chat.example.org or
-    /// http://192.168.1.20:8008.
+    /// http://192.168.0.20:8008.
     pub url: String,
     /// The admin account, e.g. @alex:example.org.
     pub user_id: String,
@@ -424,8 +424,8 @@ mod tests {
         assert_eq!(parse("chat.example.org"), Ok("https://chat.example.org".into()));
         assert_eq!(parse("https://chat.example.org/"), Ok("https://chat.example.org".into()));
         assert_eq!(parse("https://chat.example.org:8448/x"), Ok("https://chat.example.org:8448".into()));
-        assert_eq!(parse("192.168.1.20:8008"), Ok("https://192.168.1.20:8008".into()));
-        assert_eq!(parse("http://192.168.1.20:8008"), Ok("http://192.168.1.20:8008".into()));
+        assert_eq!(parse("192.168.0.20:8008"), Ok("https://192.168.0.20:8008".into()));
+        assert_eq!(parse("http://192.168.0.20:8008"), Ok("http://192.168.0.20:8008".into()));
         assert_eq!(parse("http://chat.example.org"), Err(Problem::HttpPublic));
         assert_eq!(parse("http://synapse.lan:8008"), Ok("http://synapse.lan:8008".into()));
         assert_eq!(parse("http://100.101.102.103:8008"), Ok("http://100.101.102.103:8008".into()));
