@@ -154,6 +154,8 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .list-row { padding: 10px 20px; border-top: 1px solid var(--ctrl-divider); }
 .list-flat, .list-flat > row { background: transparent; }
 .list-flat > row { padding: 0; }
+/* Rows from list_row keep their 20 px gutters (the rule above out-ranked .list-row: avatars touched the screen edge). */
+.list-flat > row.list-row { padding: 10px 20px; }
 .tag-label { padding: 1px 7px; border-radius: 999px; font-size: 0.7em; font-weight: 600; font-family: monospace; background: var(--ctrl-raised); color: var(--ctrl-accent-text); }
 .tag-label.critical { color: var(--error-color); }
 .tag-label.warn { color: var(--ctrl-warning); }
