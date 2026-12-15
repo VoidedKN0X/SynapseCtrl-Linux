@@ -25,6 +25,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SynapseCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your Synapse server at a glance</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SynapseCtrl-Linux/main/data/screenshots/1-overview.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Users</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SynapseCtrl-Linux/main/data/screenshots/2-users.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Rooms</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SynapseCtrl-Linux/main/data/screenshots/3-rooms.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Media</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SynapseCtrl-Linux/main/data/screenshots/4-media.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/SynapseCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/SynapseCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/SynapseCtrl-Linux</url>
