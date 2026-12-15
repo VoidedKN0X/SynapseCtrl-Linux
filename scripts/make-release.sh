@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/SynapseCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/synapsectrl "$R/"
-cp data/com.vknxworks.SynapseCtrl.desktop data/icons/com.vknxworks.SynapseCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.SynapseCtrl.desktop data/com.vknxworks.SynapseCtrl.metainfo.xml data/icons/com.vknxworks.SynapseCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs SynapseCtrl for the current user (no root). Run on the phone:  sh install.sh
