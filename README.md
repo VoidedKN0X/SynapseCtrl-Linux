@@ -1,5 +1,7 @@
 # SynapseCtrl for Linux phones
 
+[![Tests](https://github.com/VoidedKN0X/SynapseCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/SynapseCtrl-Linux/actions/workflows/ci.yml)
+
 A native GTK4/libadwaita version of [SynapseCtrl](https://github.com/VoidedKN0X/SynapseCtrl), the app
 that administers your self-hosted [Matrix Synapse](https://github.com/element-hq/synapse) server
 through Synapse's admin API, for Linux phones (postmarketOS/Alpine, Phosh). Written in Rust, with the
@@ -158,6 +160,17 @@ Latin, Greek and Cyrillic glyphs instead of half-width katakana, which the phone
 ## Development
 
 Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/SynapseCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
 
 ## License
 
