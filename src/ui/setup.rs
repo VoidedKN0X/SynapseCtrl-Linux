@@ -260,7 +260,7 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
     }
     refresh();
     // For testing on a device: SYNAPSECTRL_TEST_SETUP="address,user,password" fills the form.
-    if let Ok(v) = std::env::var("SYNAPSECTRL_TEST_SETUP") {
+    if let Ok(v) = crate::hook!("SYNAPSECTRL_TEST_SETUP") {
         let p: Vec<&str> = v.splitn(3, ',').collect();
         if p.len() == 3 {
             addr.set_text(p[0]);
@@ -395,7 +395,7 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
     };
     connect_fn.replace(Some(f.clone()));
     connect.connect_clicked(move |_| f());
-    if std::env::var("SYNAPSECTRL_TEST_SETUP").is_ok() {
+    if crate::hook!("SYNAPSECTRL_TEST_SETUP").is_ok() {
         let c = connect.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(800), move || c.emit_clicked());
     }
@@ -461,7 +461,7 @@ fn show_connected(win: &Window, result_box: &gtk::Box, stack: &gtk::Stack, exist
     });
     result_box.append(&save);
     stack.set_visible_child_name("result");
-    if std::env::var("SYNAPSECTRL_TEST_SETUP").is_ok() {
+    if crate::hook!("SYNAPSECTRL_TEST_SETUP").is_ok() {
         glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || save.emit_clicked());
     }
 }
@@ -493,7 +493,7 @@ fn trust_dialog(win: &Window, cert: &tls::CertInfo, changed: bool, on_trust: imp
     });
     d.present(Some(win.widget()));
     // Testing on a device: SYNAPSECTRL_TEST_TRUST=<fingerprint> trusts exactly that certificate.
-    if std::env::var("SYNAPSECTRL_TEST_TRUST").is_ok_and(|v| v.eq_ignore_ascii_case(&cert.sha256)) {
+    if crate::hook!("SYNAPSECTRL_TEST_TRUST").is_ok_and(|v| v.eq_ignore_ascii_case(&cert.sha256)) {
         let d2 = d.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
             d2.emit_by_name::<()>("response", &[&"ok"]);

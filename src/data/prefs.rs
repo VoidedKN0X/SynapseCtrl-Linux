@@ -42,6 +42,9 @@ pub struct Prefs {
     pub lock_timeout: String,
     /// Background checks are on.
     pub notify_polling: bool,
+    /// "Run in the background": the app keeps running after its window closes and starts at login
+    /// while notifications are on. Off: nothing runs while it's closed.
+    pub run_in_background: bool,
     /// Minutes between background checks: 15, 30, 60 or 120.
     pub notify_interval: u32,
     /// Check at once when something posts to SynapseCtrl's ntfy push address.
@@ -70,6 +73,7 @@ impl Default for Prefs {
             lock_changes: false,
             lock_timeout: "IMMEDIATELY".into(),
             notify_polling: false,
+            run_in_background: true,
             notify_interval: 15,
             notify_push: false,
             notify_events: default_events(),
@@ -170,6 +174,7 @@ pub fn save(p: &Prefs) {
     if let Ok(j) = serde_json::to_vec_pretty(p) {
         let tmp = path.with_extension("json.tmp");
         if std::fs::write(&tmp, j).is_ok() {
+            let _ = std::fs::set_permissions(&tmp, <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o600));
             let _ = std::fs::rename(&tmp, &path);
         }
     }

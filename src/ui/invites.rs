@@ -88,7 +88,8 @@ pub fn open(win: &Window, create_on_open: bool) {
     let reload: Rc<dyn Fn()> = {
         let h = holder.clone();
         Rc::new(move || {
-            if let Some(l) = h.borrow().as_ref() {
+            let l = h.borrow().clone();
+            if let Some(l) = &l {
                 l.reload();
             }
         })

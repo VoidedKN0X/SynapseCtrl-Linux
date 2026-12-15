@@ -183,7 +183,8 @@ fn user_report_sheet(win: &Window, r: &UserReport, busy: &Busy, loader: &Rc<std:
             let Some(c) = session::client() else { return };
             let l4 = l3.clone();
             parts::run(&w2, &busy, Some(t("Deleted").to_string()), async move { c.delete_user_report(id).await }, move |_| {
-                if let Some(l) = l4.borrow().as_ref() {
+                let l = l4.borrow().clone();
+                if let Some(l) = &l {
                     l.reload();
                 }
             });
@@ -236,7 +237,8 @@ fn federation_list(win: &Window, in_tab: bool) -> gtk::Widget {
                                 let Some(c) = session::client() else { return };
                                 let (dest3, h5) = (dest2.clone(), h4.clone());
                                 parts::run(&w3, &busy, Some(t("Connection reset").to_string()), async move { c.reset_connection(&dest3).await }, move |_| {
-                                    if let Some(l) = h5.borrow().as_ref() {
+                                    let l = h5.borrow().clone();
+                                    if let Some(l) = &l {
                                         l.reload();
                                     }
                                 });

@@ -723,5 +723,7 @@
 "{n} new user": "{n} neuer Benutzer",
 "{n} new users": "{n} neue Benutzer",
 "{n} server not reachable over federation": "{n} Server über Föderation nicht erreichbar",
-"{n} servers not reachable over federation": "{n} Server über Föderation nicht erreichbar"
+"{n} servers not reachable over federation": "{n} Server über Föderation nicht erreichbar",
+"Run in the background": "Im Hintergrund ausführen",
+"Keeps SynapseCtrl running after you close it, and starts it when you log in. Off: no checks or push notifications while it's closed.": "Lässt SynapseCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung. Aus: keine Prüfungen und keine Push-Benachrichtigungen, solange es geschlossen ist."
 }

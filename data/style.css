@@ -36,26 +36,26 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 }
 .ctrl-tab { min-width: 48px; min-height: 48px; padding: 0; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
 .ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 18px; }
-.ctrl-tab-label { font-weight: 600; font-size: 14px; }
+.ctrl-tab-label { font-weight: 600; font-size: 10.5pt; }
 
 /* The top of a main tab (TabTitle): the wordmark and the profile picture, 20 in from the edges. */
 /* With the header bar's own 6 a side: the wordmark 20 in, the profile picture 20 from the right (Gutter). */
 headerbar.tab-header { padding: 12px 14px 0 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 /* CtrlWordmark: "SynapseCtrl", titleSmall (15, semibold) in the muted tone. */
-.ctrl-wordmark { font-weight: 600; font-size: 15px; color: var(--ctrl-muted); }
+.ctrl-wordmark { font-weight: 600; font-size: 11.25pt; color: var(--ctrl-muted); }
 /* TabTitle: headlineSmall (24), semibold. */
-.tab-title { font-size: 24px; font-weight: 600; letter-spacing: -0.48px; margin: 2px 20px 8px 20px; }
+.tab-title { font-size: 18pt; font-weight: 600; letter-spacing: -0.48px; margin: 2px 20px 8px 20px; }
 /* Pushed screens (ScreenTopBar): a 44 round back button with a thin edge, 14 to the title (titleLarge, 20, semibold). */
 /* With the header bar's own 6 a side: the back square and the last action 20 from the edges (Gutter). */
 headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .start > .square-button { margin-right: 14px; }
-.back-title { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; }
+.back-title { font-size: 15pt; font-weight: 600; letter-spacing: -0.2px; }
 
 /* CtrlLabel (CtrlType.Label): the system font, 11, medium, muted; no capitals since Pulse. */
-.ctrl-label { font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--ctrl-muted); }
+.ctrl-label { font-size: 8.25pt; font-weight: 500; letter-spacing: 0; color: var(--ctrl-muted); }
 /* Group: the label 16 in from the card's edge, the card 20 in from the screen's (Gutter), the footer 16 in. */
 .group-title { margin: 16px 20px 8px 36px; }
-.group-footer { margin: 8px 24px 0 36px; font-size: 12px; color: var(--ctrl-muted); }
+.group-footer { margin: 8px 24px 0 36px; font-size: 9pt; color: var(--ctrl-muted); }
 .group-body { margin: 0 20px; }
 .group-body > row { min-height: 60px; }
 .mono { font-family: monospace; }
@@ -73,7 +73,7 @@ headerbar.ctrl-backbar .start > .square-button { margin-right: 14px; }
 .status-dot.on { background: var(--ctrl-accent-text); }
 .status-dot.error { background: var(--error-color); }
 .status-dot.warning { background: var(--ctrl-warning); }
-.status-text { font-size: 11px; font-weight: 500; }
+.status-text { font-size: 8.25pt; font-weight: 500; }
 .accent-text { color: var(--ctrl-accent-text); }
 .error-text { color: var(--error-color); }
 .warning-text { color: var(--ctrl-warning); }
@@ -109,20 +109,20 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .square-button image { -gtk-icon-size: 20px; }
 .square-button:disabled { opacity: 0.4; }
 /* ProfileButton: 44, round, the card tone with a thin edge; a 10 accent dot while connected. */
-.profile-button { min-width: 44px; min-height: 44px; border-radius: 999px; padding: 0; background: var(--card-bg-color); color: var(--window-fg-color); border: 1px solid var(--ctrl-border); font-weight: 600; font-size: 14px; }
+.profile-button { min-width: 44px; min-height: 44px; border-radius: 999px; padding: 0; background: var(--card-bg-color); color: var(--window-fg-color); border: 1px solid var(--ctrl-border); font-weight: 600; font-size: 10.5pt; }
 .profile-button image { -gtk-icon-size: 22px; }
 .avatar-badge { min-width: 10px; min-height: 10px; border-radius: 999px; background: var(--accent-bg-color); border: 2px solid var(--window-bg-color); margin: 1px; }
 /* CtrlButton: 56 tall, fully round, the strong accent tone. */
-.cta { min-height: 56px; border-radius: 999px; font-weight: 600; font-size: 16px; padding: 0 24px; background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+.cta { min-height: 56px; border-radius: 999px; font-weight: 600; font-size: 12pt; padding: 0 24px; background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
 .cta:disabled { background: var(--ctrl-raised); color: var(--ctrl-inactive); }
 /* The lock screen (PinPadScreen): 14 cells with corners 5, an outlined empty cell; keys 68 tall, corners 22. */
 .pin-dot { min-width: 10px; min-height: 10px; border-radius: 5px; border: 2px solid var(--ctrl-pin-empty); background: transparent; }
 .pin-dot.filled { background: var(--accent-bg-color); border-color: var(--accent-bg-color); }
-.pin-key { min-width: 72px; min-height: 68px; border-radius: 22px; font-size: 26px; font-weight: 500; background: var(--card-bg-color); border: 1px solid var(--ctrl-raised); }
+.pin-key { min-width: 72px; min-height: 68px; border-radius: 22px; font-size: 19.5pt; font-weight: 500; background: var(--card-bg-color); border: 1px solid var(--ctrl-raised); }
 .pin-key.flat { background: transparent; border: none; color: var(--ctrl-muted); }
-.lock-brand { font-size: 11px; font-weight: 500; letter-spacing: 2px; color: var(--ctrl-muted); }
+.lock-brand { font-size: 8.25pt; font-weight: 500; letter-spacing: 2px; color: var(--ctrl-muted); }
 /* The easter egg's bubble: primaryContainer, fully round. */
-.egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 16px; }
+.egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 12pt; }
 .log { font-family: monospace; font-size: 0.82em; }
 .log-error { color: var(--error-color); }
 .log-warn { color: var(--ctrl-warning); }
@@ -131,24 +131,24 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 /* SynapseCtrl */
 /* PulseRingHero: 56, semibold, tight, tabular; smaller for long numbers (auto size 56 down to 26). */
 .ring-hero { margin: 4px 0 10px 0; }
-.hero-ring-value { font-size: 56px; font-weight: 600; letter-spacing: -2.5px; font-feature-settings: "tnum"; }
-.hero-ring-value.smaller { font-size: 40px; letter-spacing: -1.6px; }
-.hero-ring-value.smallest { font-size: 28px; letter-spacing: -1px; }
-.hero-ring-label { color: var(--ctrl-muted); font-size: 15px; }
-.hero-line { font-size: 17px; }
+.hero-ring-value { font-size: 42pt; font-weight: 600; letter-spacing: -2.5px; font-feature-settings: "tnum"; }
+.hero-ring-value.smaller { font-size: 30pt; letter-spacing: -1.6px; }
+.hero-ring-value.smallest { font-size: 21pt; letter-spacing: -1px; }
+.hero-ring-label { color: var(--ctrl-muted); font-size: 11.25pt; }
+.hero-line { font-size: 12.75pt; }
 /* OverviewHeader: the status label, the server name in displayLarge (56, bold, tight) and the version. */
-.ov-status { font-size: 11px; font-weight: 500; color: var(--ctrl-muted); }
+.ov-status { font-size: 8.25pt; font-weight: 500; color: var(--ctrl-muted); }
 .ov-status.offline { color: var(--error-color); }
-.ov-display { font-size: 56px; font-weight: 700; letter-spacing: -2.2px; }
+.ov-display { font-size: 42pt; font-weight: 700; letter-spacing: -2.2px; }
 /* StatTile: a card, 14 inside, the metric number 30 semibold. */
 .stat-tile { padding: 14px; border-radius: 28px; background: var(--card-bg-color); }
-.stat-metric { font-size: 30px; font-weight: 600; letter-spacing: -0.9px; font-feature-settings: "tnum"; }
+.stat-metric { font-size: 22.5pt; font-weight: 600; letter-spacing: -0.9px; font-feature-settings: "tnum"; }
 /* Avatars in lists: round tiles in the raised tone. */
 .avatar-tile { border-radius: 999px; background: var(--ctrl-raised); color: var(--ctrl-accent-text); font-weight: 600; }
 /* You: the 68 accent tile (corners 22) with the server's initial, the name in 24 bold. */
 .avatar-hero { border-radius: 22px; background: var(--accent-bg-color); color: var(--accent-fg-color); }
-.avatar-initial { font-size: 24px; font-weight: 700; }
-.you-name { font-size: 24px; font-weight: 700; letter-spacing: -0.48px; }
+.avatar-initial { font-size: 18pt; font-weight: 700; }
+.you-name { font-size: 18pt; font-weight: 700; letter-spacing: -0.48px; }
 /* Lists: rows with a divider in the raised tone, 20 in from the screen's edge. */
 .list-row { padding: 10px 20px; border-top: 1px solid var(--ctrl-divider); }
 .list-flat, .list-flat > row { background: transparent; }
@@ -157,7 +157,7 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .tag-label.critical { color: var(--error-color); }
 .tag-label.warn { color: var(--ctrl-warning); }
 .tag-label.muted { color: var(--ctrl-muted); }
-.count-line { font-family: monospace; font-size: 12px; color: var(--ctrl-muted); margin: 4px 20px; }
+.count-line { font-family: monospace; font-size: 9pt; color: var(--ctrl-muted); margin: 4px 20px; }
 .sender { font-family: monospace; font-size: 0.85em; color: var(--ctrl-accent-text); }
 .json { font-family: monospace; font-size: 0.8em; color: var(--ctrl-muted); }
 .fingerprint { font-family: monospace; font-size: 0.85em; padding: 10px 12px; border-radius: 12px; background: var(--ctrl-raised); }

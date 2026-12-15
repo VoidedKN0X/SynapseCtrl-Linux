@@ -723,5 +723,7 @@
 "{n} new user": "{n} nieuwe gebruiker",
 "{n} new users": "{n} nieuwe gebruikers",
 "{n} server not reachable over federation": "{n} server niet bereikbaar via federatie",
-"{n} servers not reachable over federation": "{n} servers niet bereikbaar via federatie"
+"{n} servers not reachable over federation": "{n} servers niet bereikbaar via federatie",
+"Run in the background": "Op de achtergrond draaien",
+"Keeps SynapseCtrl running after you close it, and starts it when you log in. Off: no checks or push notifications while it's closed.": "Houdt SynapseCtrl actief nadat je het sluit en start het wanneer je inlogt. Uit: geen controles of pushmeldingen zolang het gesloten is."
 }

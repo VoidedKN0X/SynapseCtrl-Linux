@@ -377,7 +377,8 @@ fn media_sheet(win: &Window, busy: &Busy, m: &LocalMedia, list: Rc<std::cell::Re
     let mxc = format!("mxc://{sn}/{}", m.media_id);
     let name = m.upload_name.clone().unwrap_or_else(|| m.media_id.clone());
     let reload = move || {
-        if let Some(l) = list.borrow().as_ref() {
+        let l = list.borrow().clone();
+        if let Some(l) = &l {
             l.reload();
         }
     };

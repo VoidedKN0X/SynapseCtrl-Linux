@@ -78,7 +78,8 @@ fn load(ctx: &Rc<Ctx>) {
         match r {
             Ok(info) => {
                 let info = Rc::new(info);
-                if let Some(p) = ctx.title.borrow().as_ref() {
+                let p = ctx.title.borrow().clone();
+                if let Some(p) = &p {
                     p.set_title(&info.user.label());
                 }
                 ctx.info.replace(Some(info.clone()));

@@ -130,12 +130,8 @@ fn content(win: &Window) -> gtk::Box {
             prefs::update(|p| p.lock_changes = on);
         }));
     }
-    g.add(&widgets::switch_row(t("Hide in screenshots"), Some(t("Screenshots and screen recordings show a blank screen")), Some("view-conceal-symbolic"), s.hide_screenshots, |on| {
-        prefs::update(|p| p.hide_screenshots = on);
-    }));
-    g.add(&widgets::switch_row(t("Hide in recent apps"), Some(t("The recent apps view shows a blank card instead of the app")), Some("view-app-grid-symbolic"), s.hide_recents, |on| {
-        prefs::update(|p| p.hide_recents = on);
-    }));
+    // No "Hide in screenshots" / "Hide in recent apps": Phosh can't do either, so the switches would
+    // promise something that doesn't happen (the values stay in settings files, as on Android).
     body.append(&g.root);
 
     body.append(&backup_group(win));
