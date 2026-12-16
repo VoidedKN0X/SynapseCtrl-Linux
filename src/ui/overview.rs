@@ -69,6 +69,29 @@ pub fn forget(id: &str) {
 /// Reloads the active server's Overview, unless it loaded less than 30 seconds ago (or `force`).
 /// Everything but the media usage is shown first; the media usage follows (a total younger than 10
 /// minutes is reused unless forced).
+/// The size class of the Overview's heading for a name of [chars] characters: the display size
+/// holds about 8 characters next to the refresh button on a 360 px wide phone, each smaller step
+/// about a third more.
+fn name_class(chars: usize) -> Option<&'static str> {
+    match chars {
+        0..=8 => None,
+        9..=11 => Some("len-m"),
+        12..=15 => Some("len-l"),
+        _ => Some("len-xl"),
+    }
+}
+
+fn fit_name(label: &gtk::Label, text: &str) {
+    let class = name_class(text.chars().count());
+    for c in ["len-m", "len-l", "len-xl"] {
+        if Some(c) == class {
+            label.add_css_class(c);
+        } else {
+            label.remove_css_class(c);
+        }
+    }
+}
+
 pub fn refresh(force: bool) {
     let Some(c) = session::client() else { return };
     let id = c.server().id.clone();
@@ -210,7 +233,9 @@ pub fn tab(win: &Window) -> gtk::Widget {
     head.set_margin_bottom(14);
     let status = gtk::Label::builder().xalign(0.0).css_classes(["ov-status"]).build();
     let name_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let name = gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ov-display"]).build();
+    // The server's name shows whole: the text gets smaller for longer names ([fit_name]) and, if it
+    // still doesn't fit next to the button, takes a second line. Only past two lines it shortens.
+    let name = gtk::Label::builder().xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ov-display"]).build();
     name_row.append(&name);
     let refresh_btn = parts::square_button("view-refresh-symbolic", t("Check again"), || refresh(true));
     name_row.append(&refresh_btn);
@@ -237,7 +262,11 @@ pub fn tab(win: &Window) -> gtk::Widget {
             let online = conn.status.is_some() && conn.error.is_none();
             status.set_label(&f("Synapse · {a0}", &[("a0", &if online { t("Online") } else { t("Offline") })]));
             if online { status.remove_css_class("offline") } else { status.add_css_class("offline") }
-            name.set_label(&server.as_ref().map(|s| s.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| t("Overview").into()));
+            let shown = server.as_ref().map(|s| s.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| t("Overview").into());
+            // For checking on a device: SYNAPSECTRL_NAME=<text> shows that as the server's name.
+            let shown = crate::hook!("SYNAPSECTRL_NAME").unwrap_or(shown);
+            fit_name(&name, &shown);
+            name.set_label(&shown);
             let v = st.summary.as_ref().map(|s| s.status.version.clone()).or(conn.status.as_ref().map(|s| s.version.clone())).or(server.as_ref().map(|s| s.version.clone())).unwrap_or_default();
             version.set_label(&if v.is_empty() { String::new() } else { f("Synapse {a0}", &[("a0", &v)]) });
             version.set_visible(!v.is_empty());

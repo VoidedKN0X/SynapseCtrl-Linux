@@ -141,6 +141,10 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .ov-status { font-size: 8.25pt; font-weight: 500; color: var(--ctrl-muted); }
 .ov-status.offline { color: var(--error-color); }
 .ov-display { font-size: 42pt; font-weight: 700; letter-spacing: -2.2px; }
+/* Longer server names: smaller, so "example.org" and "matrix.example.org" show whole. */
+.ov-display.len-m { font-size: 31pt; letter-spacing: -1.6px; }
+.ov-display.len-l { font-size: 23pt; letter-spacing: -1px; }
+.ov-display.len-xl { font-size: 18pt; letter-spacing: -0.6px; }
 /* StatTile: a card, 14 inside, the metric number 30 semibold. */
 .stat-tile { padding: 14px; border-radius: 28px; background: var(--card-bg-color); }
 .stat-metric { font-size: 22.5pt; font-weight: 600; letter-spacing: -0.9px; font-feature-settings: "tnum"; }
