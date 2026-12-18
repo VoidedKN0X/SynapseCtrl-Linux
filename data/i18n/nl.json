@@ -721,5 +721,6 @@
 "{n} new user": "{n} nieuwe gebruiker",
 "{n} new users": "{n} nieuwe gebruikers",
 "{n} server not reachable over federation": "{n} server niet bereikbaar via federatie",
-"{n} servers not reachable over federation": "{n} servers niet bereikbaar via federatie"
+"{n} servers not reachable over federation": "{n} servers niet bereikbaar via federatie",
+"Copied. It leaves the clipboard after a minute.": "Gekopieerd. Na een minuut verdwijnt het van het klembord."
 }

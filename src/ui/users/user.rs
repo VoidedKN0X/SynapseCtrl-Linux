@@ -400,7 +400,7 @@ fn reset_password_dialog(ctx: &Rc<Ctx>) {
     }
     {
         let (e, w) = (e.clone(), ctx.win.clone());
-        copy.connect_clicked(move |_| widgets::copy(&w, &e.text()));
+        copy.connect_clicked(move |_| widgets::copy_secret(&w, &e.text()));
     }
     {
         let d2 = d.clone();

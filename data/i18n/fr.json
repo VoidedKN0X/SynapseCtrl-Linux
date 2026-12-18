@@ -721,5 +721,6 @@
 "{n} new user": "{n} nouvel utilisateur",
 "{n} new users": "{n} nouveaux utilisateurs",
 "{n} server not reachable over federation": "{n} serveur injoignable via la fédération",
-"{n} servers not reachable over federation": "{n} serveurs injoignables via la fédération"
+"{n} servers not reachable over federation": "{n} serveurs injoignables via la fédération",
+"Copied. It leaves the clipboard after a minute.": "Copié. Le presse-papiers est vidé après une minute."
 }

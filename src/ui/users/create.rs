@@ -92,7 +92,7 @@ pub fn open(win: &Window) {
     }
     {
         let (p, w) = (password.clone(), win.clone());
-        copy.connect_clicked(move |_| widgets::copy(&w, &p.text()));
+        copy.connect_clicked(move |_| widgets::copy_secret(&w, &p.text()));
     }
     {
         let (w, lp, sn, display, password, admin, busy) = (win.clone(), localpart.clone(), server_name.clone(), display.clone(), password.clone(), admin.clone(), busy.clone());

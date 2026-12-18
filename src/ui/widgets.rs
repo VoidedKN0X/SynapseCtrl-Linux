@@ -373,8 +373,20 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
     let content = adw::ButtonContent::builder().label(label).build();
-    if let Some(i) = icon {
-        content.set_icon_name(i);
+    match icon {
+        Some(i) => content.set_icon_name(i),
+        // Without an icon AdwButtonContent still keeps room for one, and the label sat off-centre.
+        None => {
+            // The icon sits inside the content's own box.
+            let mut w = content.first_child();
+            while let Some(c) = w {
+                if c.is::<gtk::Image>() {
+                    c.set_visible(false);
+                    break;
+                }
+                w = c.first_child();
+            }
+        }
     }
     b.set_child(Some(&content));
     b.connect_clicked(on);
@@ -421,6 +433,36 @@ pub fn chips<T: Clone + PartialEq + 'static>(items: Vec<(T, String)>, selected: 
 pub fn copy(win: &Window, text: &str) {
     win.widget().clipboard().set_text(text);
     win.toast(t("Copied"));
+}
+
+thread_local! {
+    static SECRET: std::cell::RefCell<Option<(gtk::gdk::ContentProvider, glib::SourceId)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Copies a password, token or push address: marked as secret for clipboard histories (the
+/// password-manager hint) and taken off the clipboard again after a minute, if it is still what
+/// SynapseCtrl put there.
+pub fn copy_secret(win: &Window, text: &str) {
+    use gtk::gdk;
+    let cb = win.widget().clipboard();
+    let plain = gdk::ContentProvider::for_value(&text.to_value());
+    let hint = gdk::ContentProvider::for_bytes("x-kde-passwordManagerHint", &glib::Bytes::from_static(b"secret"));
+    let provider = gdk::ContentProvider::new_union(&[plain, hint]);
+    if cb.set_content(Some(&provider)).is_err() {
+        cb.set_text(text);
+    }
+    let cb2 = cb.clone();
+    let id = glib::timeout_add_seconds_local_once(60, move || {
+        if let Some((ours, _)) = SECRET.with(|s| s.borrow_mut().take()) {
+            if cb2.is_local() && cb2.content().as_ref() == Some(&ours) {
+                let _ = cb2.set_content(None::<&gdk::ContentProvider>);
+            }
+        }
+    });
+    if let Some((_, old)) = SECRET.with(|s| s.replace(Some((provider, id)))) {
+        old.remove();
+    }
+    win.toast(t("Copied. It leaves the clipboard after a minute."));
 }
 
 /// Opens a web link in the browser.

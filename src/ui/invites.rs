@@ -72,7 +72,7 @@ fn share(win: &Window, tk: &RegistrationToken) {
     d.set_close_response("close");
     let (w, txt) = (win.clone(), text.clone());
     d.connect_response(None, move |_, r| match r {
-        "copy" => widgets::copy(&w, &txt),
+        "copy" => widgets::copy_secret(&w, &txt),
         "mail" => {
             let body: String = url::form_urlencoded::byte_serialize(txt.as_bytes()).collect::<String>().replace('+', "%20");
             widgets::open_url(&w, &format!("mailto:?body={body}"));

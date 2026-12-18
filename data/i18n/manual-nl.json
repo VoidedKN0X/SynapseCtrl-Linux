@@ -35,5 +35,6 @@
 "{n} minute ago": "{n} minuut geleden",
 "{n} minutes ago": "{n} minuten geleden",
 "Run in the background": "Op de achtergrond draaien",
-"Keeps SynapseCtrl running after you close it, and starts it when you log in. Off: no checks or push notifications while it's closed.": "Houdt SynapseCtrl actief nadat je het sluit en start het wanneer je inlogt. Uit: geen controles of pushmeldingen zolang het gesloten is."
+"Keeps SynapseCtrl running after you close it, and starts it when you log in. Off: no checks or push notifications while it's closed.": "Houdt SynapseCtrl actief nadat je het sluit en start het wanneer je inlogt. Uit: geen controles of pushmeldingen zolang het gesloten is.",
+"Copied. It leaves the clipboard after a minute.": "Gekopieerd. Na een minuut verdwijnt het van het klembord."
 }
