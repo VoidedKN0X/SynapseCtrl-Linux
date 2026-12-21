@@ -1,6 +1,6 @@
 # SynapseCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/SynapseCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/SynapseCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/SynapseCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/SynapseCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/SynapseCtrl-Linux?label=release)](https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [SynapseCtrl](https://github.com/VoidedKN0X/SynapseCtrl), the app
 that administers your self-hosted [Matrix Synapse](https://github.com/element-hq/synapse) server
@@ -12,51 +12,6 @@ other Matrix app.
 ## Screenshots
 
 <p><img src="data/screenshots/1-overview.png" width="200" alt="Your Synapse server at a glance"> <img src="data/screenshots/2-users.png" width="200" alt="Users"> <img src="data/screenshots/3-rooms.png" width="200" alt="Rooms"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add synapsectrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring
-tar xzf SynapseCtrl-Linux-*-aarch64-alpine.tar.gz && cd SynapseCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-## Getting started
-
-1. Open SynapseCtrl and enter the address where Synapse answers, like `https://chat.example.org`,
-   or its LAN address like `http://192.168.0.20:8008`. Without `http://`, SynapseCtrl uses HTTPS. It
-   only ever connects to this exact address; there's no second or fallback address. Plain HTTP is
-   only allowed for addresses on your own network or tailnet (private and Tailscale addresses,
-   `.lan`, `.local`, `.home.arpa`, `.internal`, `.ts.net` and single-label names, which must also
-   resolve to a private address), after you switch it on for that server.
-2. Sign in with an admin account: its username (`alex` or `@alex:example.org`) and password, or
-   paste an access token. With a password, SynapseCtrl logs in once and gets its own access token
-   and device, **SynapseCtrl (Linux)**; the password is never stored. A pasted token is logged out
-   when you remove the server, so don't paste the token your chat app uses.
-3. If Synapse uses a self-signed certificate, compare the fingerprint SynapseCtrl shows with your
-   certificate's (`openssl x509 -in cert.pem -noout -fingerprint -sha256`), then tap **Trust**.
-4. SynapseCtrl checks that the account is a server admin and shows the Synapse version. Choose
-   whether to use **read-only mode**, and tap **Continue**.
-
-Your servers, **Settings** and **About** are on the **You** page: tap your profile picture at the top
-right of any tab. The Android README explains
-[creating an admin account](https://github.com/VoidedKN0X/SynapseCtrl#create-an-admin-account),
-[keeping the admin API off the internet](https://github.com/VoidedKN0X/SynapseCtrl#keep-the-admin-api-off-the-internet)
-and [Matrix Authentication Service](https://github.com/VoidedKN0X/SynapseCtrl#matrix-authentication-service-mas);
-all of it applies here too.
 
 ## Features
 
@@ -134,12 +89,72 @@ a password). Let something on your network post to it, like a cron job:
 `*/5 * * * * curl -fsS -d check 'https://ntfy.example.com/upAbC123?up=1' >/dev/null`. Every push
 makes SynapseCtrl check your servers at once, at most once a minute; what the message says is ignored.
 
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add synapsectrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring
+tar xzf SynapseCtrl-Linux-*-aarch64-alpine.tar.gz && cd SynapseCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/SynapseCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Getting started
+
+1. Open SynapseCtrl and enter the address where Synapse answers, like `https://chat.example.org`,
+   or its LAN address like `http://192.168.0.20:8008`. Without `http://`, SynapseCtrl uses HTTPS. It
+   only ever connects to this exact address; there's no second or fallback address. Plain HTTP is
+   only allowed for addresses on your own network or tailnet (private and Tailscale addresses,
+   `.lan`, `.local`, `.home.arpa`, `.internal`, `.ts.net` and single-label names, which must also
+   resolve to a private address), after you switch it on for that server.
+2. Sign in with an admin account: its username (`alex` or `@alex:example.org`) and password, or
+   paste an access token. With a password, SynapseCtrl logs in once and gets its own access token
+   and device, **SynapseCtrl (Linux)**; the password is never stored. A pasted token is logged out
+   when you remove the server, so don't paste the token your chat app uses.
+3. If Synapse uses a self-signed certificate, compare the fingerprint SynapseCtrl shows with your
+   certificate's (`openssl x509 -in cert.pem -noout -fingerprint -sha256`), then tap **Trust**.
+4. SynapseCtrl checks that the account is a server admin and shows the Synapse version. Choose
+   whether to use **read-only mode**, and tap **Continue**.
+
+Your servers, **Settings** and **About** are on the **You** page: tap your profile picture at the top
+right of any tab. The Android README explains
+[creating an admin account](https://github.com/VoidedKN0X/SynapseCtrl#create-an-admin-account),
+[keeping the admin API off the internet](https://github.com/VoidedKN0X/SynapseCtrl#keep-the-admin-api-off-the-internet)
+and [Matrix Authentication Service](https://github.com/VoidedKN0X/SynapseCtrl#matrix-authentication-service-mas);
+all of it applies here too.
+
 ## Privacy
 
 SynapseCtrl only talks to the Synapse servers you add (and, if you turn on push, your own ntfy server). No
 analytics, no crash reports, no third parties. Tokens and passwords stay in the phone's keyring; the
 app lock can seal them with your PIN. **Run in the background** (Settings › Notifications) decides
 whether SynapseCtrl keeps running after you close it: off, nothing of SynapseCtrl runs or starts at login.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/SynapseCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## Not possible on Phosh
 
@@ -164,17 +179,6 @@ Latin, Greek and Cyrillic glyphs instead of half-width katakana, which the phone
 ## Development
 
 Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
-
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify SynapseCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/SynapseCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
 
 ## The Ctrl series
 
