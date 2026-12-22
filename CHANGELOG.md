@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-22)
+
+While the health checks wait for an answer, the Overview uses less than half the processor time it did, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.
+
 ## v1.0.9 (2026-12-22)
 
 Rooms has a "Database" filter (the rooms that take the most space in the server's database); a room's page offers "Clear loose ends" when a room has become slow; an invite can be shown as a QR code. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off; connection problems in the health checks are explained in plain words.
