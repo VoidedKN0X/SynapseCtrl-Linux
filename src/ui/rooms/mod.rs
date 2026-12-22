@@ -23,6 +23,8 @@ enum Filter {
     Public,
     Empty,
     Large,
+    /// The rooms that take the most space in the server's database (Synapse's own short list).
+    Database,
 }
 
 /// Rooms with at least this many members count as large.
@@ -58,7 +60,11 @@ pub fn room_row(win: &Window, r: &AdminRoom) -> gtk::ListBoxRow {
     }
     col.append(&top);
     col.append(&gtk::Label::builder().label(r.canonical_alias.clone().unwrap_or_else(|| r.room_id.clone())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", "dim-label"]).build());
-    let mut line = vec![f("{a0} local of {a1} members", &[("a0", &r.joined_local_members), ("a1", &r.joined_members)])];
+    let mut line = vec![];
+    if let Some(size) = r.db_size {
+        line.push(f("about {a0} in the database", &[("a0", &crate::fmt::bytes(size))]));
+    }
+    line.push(f("{a0} local of {a1} members", &[("a0", &r.joined_local_members), ("a1", &r.joined_members)]));
     if let Some(c) = &r.creator {
         line.push(f("by {a0}", &[("a0", c)]));
     }
@@ -86,6 +92,20 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 let (fl, ord, q) = (filter.get(), order.get(), query.borrow().trim().to_string());
                 Box::pin(async move {
                     let c = c.ok_or(crate::api::ApiError::Locked)?;
+                    if fl == Filter::Database {
+                        // One short list from the server, then each room's details beside its size.
+                        let sizes = if from.is_some() { vec![] } else { c.database_rooms().await? };
+                        let mut rooms = vec![];
+                        for (id, size) in sizes {
+                            let mut r = c.room(&id).await.unwrap_or_else(|_| AdminRoom { room_id: id.clone(), ..Default::default() });
+                            r.db_size = Some(size);
+                            if q.is_empty() || [Some(r.room_id.clone()), r.name.clone(), r.canonical_alias.clone()].into_iter().flatten().any(|x| x.to_lowercase().contains(&q.to_lowercase())) {
+                                rooms.push(r);
+                            }
+                        }
+                        let n = rooms.len() as i64;
+                        return Ok((rooms, None, n));
+                    }
                     // Large rooms come biggest first.
                     let ord = if fl == Filter::Large { RoomOrder::Members } else { ord };
                     let page = c.rooms(from, 50, Some(q).filter(|q| !q.is_empty()), ord, (fl == Filter::Public).then_some(true), (fl == Filter::Empty).then_some(true)).await?;
@@ -103,7 +123,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     {
         let (filter, list) = (filter.clone(), list.clone());
         let chips = widgets::chips(
-            vec![(Filter::All, t("All").to_string()), (Filter::Public, t("Public").into()), (Filter::Empty, t("Empty").into()), (Filter::Large, t("Large").into())],
+            vec![(Filter::All, t("All").to_string()), (Filter::Public, t("Public").into()), (Filter::Empty, t("Empty").into()), (Filter::Large, t("Large").into()), (Filter::Database, t("Database").into())],
             Some(Filter::All),
             move |v| {
                 filter.set(v);

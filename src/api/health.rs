@@ -178,7 +178,22 @@ fn short(e: &reqwest::Error) -> String {
         s = c.to_string();
         cur = c.source();
     }
-    s.chars().take(160).collect()
+    plain_cause(&s).chars().take(160).collect()
+}
+
+/// The system's reason in words for a person: "Network is unreachable (os error 101)" becomes
+/// "No network connection"; any other reason only loses its "(os error N)".
+pub fn plain_cause(s: &str) -> String {
+    let (text, code) = match s.rfind(" (os error ") {
+        Some(i) if s.ends_with(')') => (s[..i].trim(), s[i + 11..s.len() - 1].parse::<i32>().ok()),
+        _ => (s.trim(), None),
+    };
+    match code {
+        Some(100 | 101) => crate::i18n::t("No network connection").to_string(),
+        Some(111) => crate::i18n::t("The server refused the connection").to_string(),
+        Some(110 | 112 | 113) => crate::i18n::t("The server didn't answer").to_string(),
+        _ => text.to_string(),
+    }
 }
 
 /// Reads at most 256 kB of the answer; anything bigger reads as empty.

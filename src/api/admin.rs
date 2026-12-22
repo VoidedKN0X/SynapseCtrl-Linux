@@ -512,8 +512,16 @@ impl Synapse {
 
 // ---------------------------------------------------------------- rooms
 
+/// Room IDs with their estimated size, as Synapse lists them (largest first); entries without an
+/// ID or with a size that makes no sense are left out.
+fn database_rooms_from(v: &Value) -> Vec<(String, i64)> {
+    v.get("rooms").and_then(|r| r.as_array()).map(|l| l.iter().filter_map(|e| Some((e.s("room_id").filter(|i| !i.is_empty())?, e.i("estimated_size").filter(|n| *n >= 0)?))).collect()).unwrap_or_default()
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct AdminRoom {
+    /// The estimated size in the database (bytes), when the list came from the database statistics.
+    pub db_size: Option<i64>,
     pub room_id: String,
     pub name: Option<String>,
     pub topic: Option<String>,
@@ -539,6 +547,7 @@ pub struct AdminRoom {
 impl AdminRoom {
     pub fn from(v: &Value) -> Self {
         Self {
+            db_size: None,
             room_id: s(v, "room_id"),
             name: opt(v, "name"),
             topic: opt(v, "topic"),
@@ -623,6 +632,26 @@ impl Synapse {
         ]);
         let v = self.get(V1, &["rooms"], &q).await?;
         Ok(RoomList { rooms: list(&v, "rooms", AdminRoom::from), total: v.i("total_rooms").unwrap_or(0), next_batch: opt(&v, "next_batch") })
+    }
+
+    /// GET /_synapse/admin/v1/statistics/database/rooms: the rooms that take the most space in the
+    /// database, largest first, with Synapse's estimate in bytes.
+    pub async fn database_rooms(&self) -> Result<Vec<(String, i64)>, ApiError> {
+        let v = self.get(V1, &["statistics", "database", "rooms"], &[]).await?;
+        Ok(database_rooms_from(&v))
+    }
+
+    /// GET /_synapse/admin/v1/rooms/<room_id>/forward_extremities: how many loose ends the room's
+    /// history has (more than a few make a room slow).
+    pub async fn forward_extremities(&self, room_id: &str) -> Result<i64, ApiError> {
+        let v = self.get(V1, &["rooms", room_id, "forward_extremities"], &[]).await?;
+        Ok(v.i("count").unwrap_or(0))
+    }
+
+    /// DELETE /_synapse/admin/v1/rooms/<room_id>/forward_extremities: how many were removed.
+    pub async fn delete_forward_extremities(&self, room_id: &str) -> Result<i64, ApiError> {
+        let v = self.delete(V1, &["rooms", room_id, "forward_extremities"], None).await?;
+        Ok(v.i("deleted").unwrap_or(0))
     }
 
     pub async fn room(&self, room_id: &str) -> Result<AdminRoom, ApiError> {
@@ -812,5 +841,26 @@ impl Synapse {
     /// POST /_synapse/admin/v1/send_server_notice: needs server notices enabled in homeserver.yaml.
     pub async fn send_server_notice(&self, user_id: &str, text: &str) -> Result<(), ApiError> {
         self.post(V1, &["send_server_notice"], Some(json!({"user_id": user_id, "content": {"msgtype": "m.text", "body": text}})), &[]).await.map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Synapse's answer for the rooms that take the most space, as its documentation shows it.
+    #[test]
+    fn database_rooms() {
+        let v = json!({"rooms": [
+            {"room_id": "!big:example.org", "estimated_size": 47325417353i64},
+            {"room_id": "!mid:example.org", "estimated_size": 1048576},
+            {"room_id": "", "estimated_size": 5},
+            {"room_id": "!odd:example.org"},
+            {"room_id": "!neg:example.org", "estimated_size": -1},
+            {"estimated_size": 9}
+        ]});
+        assert_eq!(database_rooms_from(&v), [("!big:example.org".to_string(), 47325417353), ("!mid:example.org".to_string(), 1048576)]);
+        assert!(database_rooms_from(&json!({})).is_empty());
+        assert!(database_rooms_from(&json!({"rooms": "none"})).is_empty());
     }
 }

@@ -38,10 +38,12 @@ Everything SynapseCtrl for Android does, on a Linux phone:
 - **Invites**: registration tokens with uses, remaining sign-ups and expiry; create, change and
   delete them, and **share a ready-made invite** with the server, the token and how to sign up with
   ChatCtrl or another Matrix app (copy it, or send it by e-mail).
-- **Rooms**: search, filter (public, empty, large) and sort, with members, encryption, directory and
+- **Rooms**: search, filter (public, empty, large, and **Database**: the rooms that take the most
+  space in the server's database, with Synapse's estimate) and sort, with members, encryption, directory and
   federation tags. Each room shows its settings, state and members and has a **message browser**
   (newest first, any event in full), and offers **purge old history** (older than a number of days,
-  with live progress), **make me room admin**, **block**, **quarantine all media**, **remove a local
+  with live progress), **make me room admin**, **block**, **clear loose ends** (a slow room's
+  extra forward extremities, shown with their count when there are any), **quarantine all media**, **remove a local
   member** and **delete** (block, purge and moving members to a new room), with live progress.
 - **Media**: storage per user, each user's files (newest or biggest) with quarantine and delete,
   **purge cached remote media**, **delete old or large local media** with a count beforehand, and
@@ -162,7 +164,7 @@ Found a security problem? Please don't open a public issue: [report it privately
 and PIN screens, creating a user, resetting a password, the Invites page and the push address out of
 screenshots (apps can't hide themselves from screenshots or the app switcher there; the two switches
 are still kept in settings files), hiding other apps' floating windows over confirmations (Phosh has
-none), the Android share sheet for invites (the invite is shown with Copy and E-mail instead), marking
+none), the Android share sheet for invites (the invite is shown with Copy, E-mail and a QR code instead), marking
 copied passwords as sensitive for keyboards, the Android battery-optimisation rows and the ntfy app's
 battery note (Linux has no per-app battery limits; SynapseCtrl keeps running in the background and
 starts at login while background checks are on), the notification permission prompt and notification

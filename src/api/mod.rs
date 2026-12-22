@@ -488,3 +488,79 @@ async fn parse(r: reqwest::Response, api: Api) -> Result<Value, ApiError> {
     }
     serde_json::from_str(&text).map_err(|_| ApiError::NotSynapse)
 }
+
+#[cfg(test)]
+mod read_only_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// A stand-in server on loopback that counts the requests it gets and answers `{}`.
+    fn counting_server() -> (String, Arc<AtomicUsize>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        // "localhost": a name without dots counts as this network (plain HTTP is allowed there).
+        let url = format!("http://localhost:{}", l.local_addr().unwrap().port());
+        let hits = Arc::new(AtomicUsize::new(0));
+        let h = hits.clone();
+        std::thread::spawn(move || {
+            for mut c in l.incoming().flatten() {
+                let mut buf = [0u8; 4096];
+                let _ = c.read(&mut buf);
+                h.fetch_add(1, Ordering::SeqCst);
+                let _ = c.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            }
+        });
+        (url, hits)
+    }
+
+    fn draft(url: &str, read_only: bool) -> Server {
+        Server { url: url.to_string(), user_id: "@admin:example.org".into(), allow_http: true, read_only, ..Default::default() }
+    }
+
+    fn secrets() -> Option<Secrets> {
+        Some(Secrets { token: "syt_test".into() })
+    }
+
+    /// Read-only mode refuses every request that could change something before anything is sent:
+    /// the stand-in server never hears of it. Reading still works.
+    #[test]
+    fn read_only_sends_no_change() {
+        let (url, hits) = counting_server();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            let s = Synapse::new(draft(&url, true), secrets());
+            let refused = |r: Result<Value, ApiError>| matches!(r, Err(ApiError::ReadOnly));
+            assert!(refused(s.post(Api::Admin(1), &["deactivate", "@anna:example.org"], Some(json!({"erase": true})), &[]).await));
+            assert!(refused(s.put(Api::Admin(2), &["users", "@anna:example.org"], Some(json!({"admin": true}))).await));
+            assert!(refused(s.delete(Api::Admin(2), &["rooms", "!room:example.org"], Some(json!({"purge": true}))).await));
+            assert!(matches!(s.deactivate("@anna:example.org", true).await, Err(ApiError::ReadOnly)));
+            assert!(matches!(s.delete_room("!room:example.org", true, true, None, None, None).await, Err(ApiError::ReadOnly)));
+            assert!(matches!(s.purge_history("!room:example.org", 0, true).await, Err(ApiError::ReadOnly)));
+            assert!(matches!(s.reset_password("@anna:example.org", "new-password-1", true).await, Err(ApiError::ReadOnly)));
+            assert_eq!(hits.load(Ordering::SeqCst), 0, "a refused change must not reach the server");
+            // Reading isn't refused as a change (here it ends at the plain-HTTP rule: a name that turns
+            // out to be this phone itself isn't "your network"), and that too before anything is sent.
+            assert!(matches!(s.get(Api::Admin(1), &["server_version"], &[]).await, Err(ApiError::CleartextRefused)));
+            assert_eq!(hits.load(Ordering::SeqCst), 0);
+
+            // The background checks' client never changes anything, whatever the server's switch says.
+            let b = Synapse::background(&draft(&url, false));
+            assert!(refused(b.post(Api::Admin(1), &["purge_history", "!room:example.org"], None, &[]).await));
+            assert!(refused(b.delete(Api::Admin(1), &["event_reports", "7"], None).await));
+            assert_eq!(hits.load(Ordering::SeqCst), 0);
+        });
+    }
+
+    /// Plain HTTP only goes to an address on your own network, and only when you allowed it.
+    #[test]
+    fn cleartext_rules() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            let mut not_allowed = draft("http://localhost:9", true);
+            not_allowed.allow_http = false;
+            assert!(matches!(Synapse::new(not_allowed, secrets()).get(Api::Admin(1), &["server_version"], &[]).await, Err(ApiError::CleartextRefused)));
+            let public = draft("http://chat.example.org", true);
+            assert!(matches!(Synapse::new(public, secrets()).get(Api::Admin(1), &["server_version"], &[]).await, Err(ApiError::CleartextRefused)));
+        });
+    }
+}

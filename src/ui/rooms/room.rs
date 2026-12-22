@@ -24,6 +24,8 @@ struct Info {
     members: Option<Vec<String>>,
     state_types: Option<BTreeMap<String, usize>>,
     block: Option<(bool, Option<String>)>,
+    /// Loose ends of the room's history (forward extremities); None when the server didn't say.
+    loose_ends: Option<i64>,
 }
 
 struct Ctx {
@@ -62,7 +64,7 @@ fn load(ctx: &Rc<Ctx>) {
     let (id, ctx) = (ctx.id.clone(), ctx.clone());
     rt::spawn_local(async move {
         let r = rt::run(async move {
-            let (room, members, state, block) = tokio::join!(c.room(&id), c.room_members(&id), c.room_state(&id), c.block_status(&id));
+            let (room, members, state, block, loose) = tokio::join!(c.room(&id), c.room_members(&id), c.room_state(&id), c.block_status(&id), c.forward_extremities(&id));
             let state_types = state.ok().map(|events| {
                 let mut m = BTreeMap::new();
                 for e in &events {
@@ -72,7 +74,7 @@ fn load(ctx: &Rc<Ctx>) {
                 }
                 m
             });
-            Ok::<_, ApiError>(Info { room: room?, members: members.ok(), state_types, block: block.ok() })
+            Ok::<_, ApiError>(Info { room: room?, members: members.ok(), state_types, block: block.ok(), loose_ends: loose.ok() })
         })
         .await;
         while let Some(c) = ctx.holder.first_child() {
@@ -246,6 +248,22 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
                     let Some(c) = session::client() else { return };
                     let (id, w) = (c3.id.clone(), c3.win.clone());
                     parts::run(&c3.win, &c3.busy, None, async move { c.quarantine_room_media(&id).await }, move |n| w.toast(&f("{a0} files quarantined", &[("a0", &n)])));
+                });
+            }));
+        }
+        // More than one loose end is normal for a moment; many make the room slow for everyone.
+        if let Some(n) = i.loose_ends.filter(|n| *n > 1) {
+            let c2 = ctx.clone();
+            g.add(&widgets::button_row(t("Clear loose ends"), Some(&f("{a0} loose ends in this room's history; many of them make a room slow", &[("a0", &n)])), Some("edit-clear-all-symbolic"), move || {
+                let c3 = c2.clone();
+                widgets::confirm(&c2.win, t("Clear loose ends?"), Some(t("Synapse removes the room's extra forward extremities and keeps the newest one. Do this only for a room that has become slow; the room may miss a few messages from other servers until they are fetched again.")), t("Clear"), true, move || {
+                    let Some(c) = session::client() else { return };
+                    let (id, w, c4) = (c3.id.clone(), c3.win.clone(), c3.clone());
+                    parts::run(&c3.win, &c3.busy, None, async move { c.delete_forward_extremities(&id).await }, move |n| {
+                        w.toast(&f("{a0} loose ends cleared", &[("a0", &n)]));
+                        c4.loaded.set(false);
+                        load(&c4);
+                    });
                 });
             }));
         }

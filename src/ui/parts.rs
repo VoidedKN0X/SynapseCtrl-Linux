@@ -355,7 +355,7 @@ pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, conf
     d.set_default_response(Some("cancel"));
     d.set_close_response("cancel");
     let (d2, exp) = (d.clone(), expected.to_string());
-    entry.connect_changed(move |e| d2.set_response_enabled("ok", e.text().trim() == exp));
+    entry.connect_changed(move |e| d2.set_response_enabled("ok", typed_matches(&e.text(), &exp)));
     d.connect_response(None, move |_, r| {
         if r == "ok" {
             on();
@@ -364,6 +364,12 @@ pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, conf
     d.present(Some(win.widget()));
     entry.grab_focus();
     d
+}
+
+/// What was typed is exactly the ID asked for (spaces around it from the keyboard aside): no part
+/// of it, no other capitals.
+fn typed_matches(typed: &str, expected: &str) -> bool {
+    !expected.is_empty() && typed.trim() == expected
 }
 
 /// A dialog with a form (`content`) and a confirm button that `valid` enables. `on` runs on confirm.
@@ -631,6 +637,18 @@ pub fn strong_password() -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn typed_confirmation_is_exact() {
+        use super::typed_matches;
+        assert!(typed_matches("@anna:example.org", "@anna:example.org"));
+        assert!(typed_matches("  !room:example.org \n", "!room:example.org"));
+        for wrong in ["", "@anna", "@anna:example.or", "@Anna:example.org", "@anna:example.org x", "anna:example.org"] {
+            assert!(!typed_matches(wrong, "@anna:example.org"), "{wrong:?}");
+        }
+        // Nothing to type means nothing to confirm with.
+        assert!(!typed_matches("", ""));
+    }
     #[test]
     fn mxc() {
         assert!(super::valid_mxc("example.org", "abcDEF_12-x"));

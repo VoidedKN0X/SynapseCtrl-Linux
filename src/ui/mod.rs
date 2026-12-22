@@ -37,6 +37,7 @@ pub fn open_target(win: &Window, target: &str) {
     match (head, rest) {
         ("overview" | "users" | "rooms" | "media" | "reports", None) => win.select_tab(head),
         ("you", _) => you::open(win),
+        ("toast", _) => win.toast("A message that is long enough to wrap over two lines"),
         ("settings", _) => settings::open(win),
         ("servers", _) => settings::open_servers(win),
         ("notifications", _) => notifications::open(win),

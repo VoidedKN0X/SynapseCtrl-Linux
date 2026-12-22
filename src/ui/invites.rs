@@ -57,6 +57,46 @@ fn invite_message(server_name: &str, homeserver_host: Option<String>, tk: &Regis
     if limits.is_empty() { msg } else { format!("{msg}\n\n{}", limits.join(" ")) }
 }
 
+/// What the invite's QR code holds: plain text a new user can read after scanning it (Matrix has no
+/// standard code for registration tokens; the same two lines as the Android app's).
+fn qr_text(server_name: &str, token: &str) -> String {
+    format!("Matrix server: {server_name}\nRegistration token: {token}")
+}
+
+/// The code as a picture: black and white squares of `scale` pixels with the quiet border of four
+/// squares a scanner needs. None when the text is too long for a code.
+fn qr_pixels(text: &str, scale: usize) -> Option<(usize, Vec<u8>)> {
+    let code = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium).ok()?;
+    let n = code.size() as usize;
+    let side = (n + 8) * scale;
+    let mut px = vec![255u8; side * side];
+    for y in 0..n {
+        for x in 0..n {
+            if code.get_module(x as i32, y as i32) {
+                for dy in 0..scale {
+                    let row = ((y + 4) * scale + dy) * side + (x + 4) * scale;
+                    px[row..row + scale].fill(0);
+                }
+            }
+        }
+    }
+    Some((side, px))
+}
+
+/// The invite as a QR code, for someone standing next to you. Always black on white, whatever the theme.
+fn show_qr(win: &Window, text: &str) {
+    let d = adw::AlertDialog::new(Some(t("Invite as QR code")), Some(t("Scan it with the new user's phone: it shows the server and the registration token.")));
+    if let Some((side, px)) = qr_pixels(text, 6) {
+        let tex = gtk::gdk::MemoryTexture::new(side as i32, side as i32, gtk::gdk::MemoryFormat::G8, &gtk::glib::Bytes::from_owned(px), side);
+        let pic = gtk::Picture::builder().paintable(&tex).can_shrink(true).content_fit(gtk::ContentFit::Contain).width_request(240).height_request(240).halign(gtk::Align::Center).build();
+        pic.update_property(&[gtk::accessible::Property::Label(t("Invite as QR code"))]);
+        d.set_extra_child(Some(&pic));
+    }
+    d.add_responses(&[("close", t("Done"))]);
+    d.set_close_response("close");
+    d.present(Some(win.widget()));
+}
+
 /// Shows the invite with Copy and E-mail (Android's share sheet).
 fn share(win: &Window, tk: &RegistrationToken) {
     let Some(s) = session::active() else { return };
@@ -67,11 +107,13 @@ fn share(win: &Window, tk: &RegistrationToken) {
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(420).child(&l).build();
     let d = adw::AlertDialog::new(Some(t("Share invite")), None);
     d.set_extra_child(Some(&sc));
-    d.add_responses(&[("close", t("Done")), ("mail", t("E-mail")), ("copy", t("Copy"))]);
+    d.add_responses(&[("close", t("Done")), ("qr", t("QR code")), ("mail", t("E-mail")), ("copy", t("Copy"))]);
     d.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
     d.set_close_response("close");
     let (w, txt) = (win.clone(), text.clone());
+    let qr_text = qr_text(&sn, &tk.token);
     d.connect_response(None, move |_, r| match r {
+        "qr" => show_qr(&w, &qr_text),
         "copy" => widgets::copy_secret(&w, &txt),
         "mail" => {
             let body: String = url::form_urlencoded::byte_serialize(txt.as_bytes()).collect::<String>().replace('+', "%20");
@@ -293,4 +335,25 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
         }
     });
     d.present(Some(win.widget()));
+}
+
+
+#[cfg(test)]
+mod qr_tests {
+    use super::*;
+
+    #[test]
+    fn the_code_holds_server_and_token_and_has_its_border() {
+        let text = qr_text("example.org", "abcd-EFGH_1234");
+        assert_eq!(text, "Matrix server: example.org\nRegistration token: abcd-EFGH_1234");
+        let (side, px) = qr_pixels(&text, 3).unwrap();
+        assert_eq!(px.len(), side * side);
+        assert_eq!(side % 3, 0);
+        // Four white squares all round, and a finder pattern's black corner just inside.
+        assert!(px[..side * 12].iter().all(|p| *p == 255));
+        assert!((0..side).all(|y| px[y * side..y * side + 12].iter().all(|p| *p == 255)));
+        assert_eq!(px[12 * side + 12], 0);
+        // Far too long for a code: no picture instead of a panic.
+        assert!(qr_pixels(&"x".repeat(8000), 3).is_none());
+    }
 }
