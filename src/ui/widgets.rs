@@ -279,8 +279,60 @@ pub fn empty_with_button(icon: &str, title: &str, body: Option<&str>, button: &s
     s
 }
 
+/// "Loading": an arc that turns ten times a second, and only while it is on screen in a window
+/// that isn't covered. (AdwSpinner draws at the display's rate, 120 pictures a second of the whole
+/// window: on a server that is slow to answer that was most of the cost of a cold start.)
 pub fn loading() -> gtk::Widget {
-    let s = adw::Spinner::new();
+    use std::cell::{Cell, RefCell};
+    let s = gtk::DrawingArea::new();
+    s.set_accessible_role(gtk::AccessibleRole::ProgressBar);
+    s.update_property(&[gtk::accessible::Property::Label(t("Loading…"))]);
+    let step = Rc::new(Cell::new(0u32));
+    {
+        let step = step.clone();
+        s.set_draw_func(move |a, cr, w, h| {
+            let c = a.color();
+            let (cx, cy, r) = (w as f64 / 2.0, h as f64 / 2.0, (w.min(h) as f64 / 2.0 - 3.0).max(1.0));
+            cr.set_line_width(4.0);
+            cr.set_line_cap(gtk::cairo::LineCap::Round);
+            cr.set_source_rgba(c.red() as f64, c.green() as f64, c.blue() as f64, 0.18);
+            cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
+            let _ = cr.stroke();
+            let a0 = step.get() as f64 * std::f64::consts::TAU / 10.0;
+            cr.set_source_rgba(c.red() as f64, c.green() as f64, c.blue() as f64, c.alpha() as f64);
+            cr.arc(cx, cy, r, a0, a0 + std::f64::consts::TAU * 0.28);
+            let _ = cr.stroke();
+        });
+    }
+    let timer: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
+    {
+        let (timer, step) = (timer.clone(), step.clone());
+        s.connect_map(move |a| {
+            let (weak, step) = (a.downgrade(), step.clone());
+            let id = glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+                let Some(a) = weak.upgrade() else { return glib::ControlFlow::Break };
+                // Covered by another app or the lock screen: nothing to turn.
+                let covered = a.root().and_then(|r| r.downcast::<gtk::Window>().ok()).is_some_and(|w| w.is_suspended());
+                if !covered {
+                    step.set((step.get() + 1) % 10);
+                    a.queue_draw();
+                }
+                glib::ControlFlow::Continue
+            });
+            if let Some(old) = timer.borrow_mut().replace(id) {
+                old.remove();
+            }
+        });
+    }
+    {
+        let timer = timer.clone();
+        s.connect_unmap(move |_| {
+            if let Some(id) = timer.borrow_mut().take() {
+                id.remove();
+            }
+        });
+    }
+    s.add_css_class("accent-text");
     s.set_size_request(40, 40);
     s.set_halign(gtk::Align::Center);
     s.set_valign(gtk::Align::Center);

@@ -736,5 +736,12 @@
 "{n} new users": "{n} nieuwe gebruikers",
 "{n} server not reachable over federation": "{n} server niet bereikbaar via federatie",
 "{n} servers not reachable over federation": "{n} servers niet bereikbaar via federatie",
-"Copied. It leaves the clipboard after a minute.": "Gekopieerd. Na een minuut verdwijnt het van het klembord."
+"Copied. It leaves the clipboard after a minute.": "Gekopieerd. Na een minuut verdwijnt het van het klembord.",
+"The connection was interrupted": "De verbinding werd onderbroken",
+"The server's name wasn't found": "De naam van de server werd niet gevonden",
+"The file or folder doesn't exist": "Het bestand of de map bestaat niet",
+"No permission to read or write there": "Geen toestemming om daar te lezen of te schrijven",
+"There's no space left": "Er is geen ruimte meer vrij",
+"The port is already in use": "De poort is al in gebruik",
+"Loading…": "Laden…"
 }

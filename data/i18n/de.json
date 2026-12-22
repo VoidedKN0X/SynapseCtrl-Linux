@@ -736,5 +736,12 @@
 "{n} new users": "{n} neue Benutzer",
 "{n} server not reachable over federation": "{n} Server über Föderation nicht erreichbar",
 "{n} servers not reachable over federation": "{n} Server über Föderation nicht erreichbar",
-"Copied. It leaves the clipboard after a minute.": "Kopiert. Nach einer Minute wird die Zwischenablage geleert."
+"Copied. It leaves the clipboard after a minute.": "Kopiert. Nach einer Minute wird die Zwischenablage geleert.",
+"The connection was interrupted": "Die Verbindung wurde unterbrochen",
+"The server's name wasn't found": "Der Name des Servers wurde nicht gefunden",
+"The file or folder doesn't exist": "Die Datei oder der Ordner existiert nicht",
+"No permission to read or write there": "Keine Berechtigung, dort zu lesen oder zu schreiben",
+"There's no space left": "Es ist kein Speicherplatz mehr frei",
+"The port is already in use": "Der Port wird bereits verwendet",
+"Loading…": "Wird geladen…"
 }

@@ -171,29 +171,9 @@ fn client(patient: bool) -> reqwest::Client {
         .expect("health client")
 }
 
+/// Why a check's request failed, in plain words (never the system's own text).
 fn short(e: &reqwest::Error) -> String {
-    let mut s = e.to_string();
-    let mut cur = std::error::Error::source(e);
-    while let Some(c) = cur {
-        s = c.to_string();
-        cur = c.source();
-    }
-    plain_cause(&s).chars().take(160).collect()
-}
-
-/// The system's reason in words for a person: "Network is unreachable (os error 101)" becomes
-/// "No network connection"; any other reason only loses its "(os error N)".
-pub fn plain_cause(s: &str) -> String {
-    let (text, code) = match s.rfind(" (os error ") {
-        Some(i) if s.ends_with(')') => (s[..i].trim(), s[i + 11..s.len() - 1].parse::<i32>().ok()),
-        _ => (s.trim(), None),
-    };
-    match code {
-        Some(100 | 101) => crate::i18n::t("No network connection").to_string(),
-        Some(111) => crate::i18n::t("The server refused the connection").to_string(),
-        Some(110 | 112 | 113) => crate::i18n::t("The server didn't answer").to_string(),
-        _ => text.to_string(),
-    }
+    crate::plain::error(e).chars().take(160).collect()
 }
 
 /// Reads at most 256 kB of the answer; anything bigger reads as empty.
@@ -209,13 +189,23 @@ async fn read_capped(r: reqwest::Response) -> String {
     String::from_utf8_lossy(&buf).to_string()
 }
 
+/// The longest one health check waits for its answer.
+const CHECK_WAIT: Duration = Duration::from_secs(8);
+
 async fn fetch(http: &reqwest::Client, url: url::Url) -> Result<Fetched, String> {
     if url.scheme() != "https" {
         return Err("https only".into());
     }
-    let r = http.get(url).header("Accept", "application/json").send().await.map_err(|e| short(&e))?;
-    let code = r.status().as_u16();
-    let text = read_capped(r).await;
+    // A check that hangs doesn't hold up the Overview: after CHECK_WAIT it has its answer ("didn't answer").
+    let asked = async {
+        let r = http.get(url).header("Accept", "application/json").send().await.map_err(|e| short(&e))?;
+        let code = r.status().as_u16();
+        Ok::<_, String>((code, read_capped(r).await))
+    };
+    let (code, text) = match tokio::time::timeout(CHECK_WAIT, asked).await {
+        Ok(r) => r?,
+        Err(_) => return Err(crate::i18n::t("The server didn't answer").to_string()),
+    };
     let json = serde_json::from_str::<Value>(&text).ok().filter(|v| v.is_object());
     Ok(Fetched { code, json, text: text.chars().take(200).collect() })
 }
