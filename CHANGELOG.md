@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-22)
+
+Rooms has a "Database" filter (the rooms that take the most space in the server's database); a room's page offers "Clear loose ends" when a room has become slow; an invite can be shown as a QR code. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off; connection problems in the health checks are explained in plain words.
+
 ## v1.0.8 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar. Passwords and invite texts the app copies are cleared from the clipboard after a minute.
