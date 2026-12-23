@@ -63,6 +63,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.11" date="2026-12-23">
+      <description>
+        <p>Forgot PIN? now removes your servers and logins before the app lock goes off, and finishes a reset that was interrupted. Everything fits with large text, and a tap is no longer lost when the page refreshes at that moment.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/tag/v1.0.11</url>
+    </release>
     <release version="1.0.10" date="2026-12-22">
       <description>
         <p>While the health checks wait for an answer, the Overview uses less than half the processor time it did, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.</p>

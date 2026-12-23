@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-23)
+
+Forgot PIN? now removes your servers and logins before the app lock goes off, and finishes a reset that was interrupted. Everything fits with large text, and a tap is no longer lost when the page refreshes at that moment.
+
 ## v1.0.10 (2026-12-22)
 
 While the health checks wait for an answer, the Overview uses less than half the processor time it did, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.
