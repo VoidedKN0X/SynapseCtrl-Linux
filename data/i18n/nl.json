@@ -379,7 +379,7 @@
 "Only letters, digits and . _ ~ -, up to 64 characters": "Alleen letters, cijfers en . _ ~ -, hoogstens 64 tekens",
 "Only lowercase letters, digits and . _ = - / + are allowed": "Alleen kleine letters, cijfers en . _ = - / + zijn toegestaan",
 "Only make someone a server admin if they need to manage the server too.": "Maak iemand alleen serverbeheerder als hij de server ook moet beheren.",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Alleen sterke biometrie zoals je vingerafdruk, gecontroleerd door de beveiligde hardware van de telefoon. De pincode blijft nodig na een herstart en om de 72 uur.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Je vingerafdruk, gecontroleerd door de telefoon zelf. De pincode blijft nodig na een herstart en om de 72 uur.",
 "Only when the app restarts": "Alleen wanneer de app herstart",
 "Open Reports in SynapseCtrl to look at it.": "Open Rapporten in SynapseCtrl om het te bekijken.",
 "Open the sender's account": "Het account van de afzender openen",

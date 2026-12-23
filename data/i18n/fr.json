@@ -379,7 +379,7 @@
 "Only letters, digits and . _ ~ -, up to 64 characters": "Uniquement des lettres, chiffres et . _ ~ -, 64 caractères maximum",
 "Only lowercase letters, digits and . _ = - / + are allowed": "Seuls les lettres minuscules, chiffres et . _ = - / + sont autorisés",
 "Only make someone a server admin if they need to manage the server too.": "Ne rendez quelqu'un admin du serveur que s'il doit aussi gérer le serveur.",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Uniquement la biométrie forte comme votre empreinte, vérifiée par le matériel sécurisé du téléphone. Le code PIN reste requis après un redémarrage et toutes les 72 heures.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Votre empreinte, vérifiée par le téléphone lui-même. Le code PIN reste nécessaire après un redémarrage et toutes les 72 heures.",
 "Only when the app restarts": "Seulement au redémarrage de l'app",
 "Open Reports in SynapseCtrl to look at it.": "Ouvrez Signalements dans SynapseCtrl pour y jeter un œil.",
 "Open the sender's account": "Ouvrir le compte de l'expéditeur",
