@@ -690,8 +690,13 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
     let root = gtk::Box::new(gtk::Orientation::Vertical, 14);
     root.add_css_class("ring-hero");
     let area = gtk::DrawingArea::builder().content_width(SIZE).content_height(SIZE).halign(gtk::Align::Center).build();
-    let shown = Rc::new(Cell::new(0.0f64));
+    // The page is built again on every refresh: the ring goes on from where it stood.
+    thread_local! {
+        static LAST: Cell<f64> = const { Cell::new(0.0) };
+    }
     let target = fraction.clamp(0.0, 1.0);
+    let from = LAST.with(|l| l.replace(target));
+    let shown = Rc::new(Cell::new(from));
     let sh = shown.clone();
     let sg = shown.clone();
     area.set_draw_func(move |_, cr, w, h| {
@@ -724,14 +729,30 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
             let _ = cr.stroke();
         }
     });
-    // Fills up like the Android ring (tween 900 ms).
-    let begin = std::time::Instant::now();
-    area.add_tick_callback(move |a, _| {
-        let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
-        shown.set(target * (1.0 - (1.0 - p).powi(3)));
-        a.queue_draw();
-        if p >= 1.0 { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
-    });
+    // Fills up like the Android ring (900 ms) the first time. After that a small step is drawn at once and
+    // a bigger one in six pictures: a frame for every step of every update kept the screen drawing.
+    if (target - from).abs() > 0.0005 {
+        let a = area.downgrade();
+        // One step; false when it is over (done, or this ring was built again meanwhile).
+        let go = move |p: f64| {
+            let Some(a) = a.upgrade() else { return false };
+            shown.set(from + (target - from) * (1.0 - (1.0 - p).powi(3)));
+            a.queue_draw();
+            p < 1.0
+        };
+        if from <= 0.0 {
+            let begin = std::time::Instant::now();
+            area.add_tick_callback(move |_, _| if go((begin.elapsed().as_secs_f64() / 0.9).min(1.0)) { glib::ControlFlow::Continue } else { glib::ControlFlow::Break });
+        } else if (target - from).abs() < 0.08 {
+            go(1.0);
+        } else {
+            let step = std::cell::Cell::new(0u32);
+            glib::timeout_add_local(std::time::Duration::from_millis(70), move || {
+                step.set(step.get() + 1);
+                if go(step.get() as f64 / 6.0) { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
+            });
+        }
+    }
     let a2 = area.downgrade();
     crate::theme::on_change(move || match a2.upgrade() {
         Some(a) => {
