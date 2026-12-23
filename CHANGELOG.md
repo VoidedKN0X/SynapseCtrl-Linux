@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-23)
+
+The users ring keeps its place when the overview refreshes; the fingerprint text says what really checks it on a Linux phone.
+
 ## v1.0.11 (2026-12-23)
 
 Forgot PIN? now removes your servers and logins before the app lock goes off, and finishes a reset that was interrupted. Everything fits with large text, and a tap is no longer lost when the page refreshes at that moment.

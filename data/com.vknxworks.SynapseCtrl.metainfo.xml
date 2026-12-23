@@ -63,6 +63,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-23">
+      <description>
+        <p>The users ring keeps its place when the overview refreshes; the fingerprint text says what really checks it on a Linux phone.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-23">
       <description>
         <p>Forgot PIN? now removes your servers and logins before the app lock goes off, and finishes a reset that was interrupted. Everything fits with large text, and a tap is no longer lost when the page refreshes at that moment.</p>
