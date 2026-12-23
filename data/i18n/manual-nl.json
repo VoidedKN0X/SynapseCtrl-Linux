@@ -8,7 +8,7 @@
 "Enter your ntfy server above. SynapseCtrl listens on its own topic there, so nothing goes through any other service.": "Vul hierboven je ntfy-server in. SynapseCtrl luistert daar op een eigen topic, dus niets gaat via een andere dienst.",
 "Example cron job": "Voorbeeld van een cronjob",
 "GNU General Public License v3.0": "GNU General Public License v3.0",
-"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREE · TELEMETRY-FREE · ARM64",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · ARM64",
 "Posts to the push address, like a cron job would": "Stuurt een bericht naar het pushadres, zoals een cronjob zou doen",
 "Send a test push": "Testpush versturen",
 "Sent. SynapseCtrl checks your servers when it arrives.": "Verstuurd. SynapseCtrl controleert je servers zodra die aankomt.",

@@ -8,7 +8,7 @@
 "Enter your ntfy server above. SynapseCtrl listens on its own topic there, so nothing goes through any other service.": "Gib oben deinen ntfy-Server ein. SynapseCtrl lauscht dort auf einem eigenen Topic, also läuft nichts über einen anderen Dienst.",
 "Example cron job": "Beispiel-Cronjob",
 "GNU General Public License v3.0": "GNU General Public License v3.0",
-"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREE · TELEMETRY-FREE · ARM64",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREI · OHNE TELEMETRIE · ARM64",
 "Posts to the push address, like a cron job would": "Sendet an die Push-Adresse, wie es ein Cronjob tun würde",
 "Send a test push": "Test-Push senden",
 "Sent. SynapseCtrl checks your servers when it arrives.": "Gesendet. SynapseCtrl prüft deine Server, sobald er ankommt.",
