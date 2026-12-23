@@ -187,7 +187,7 @@
 "Erased": "Gewist",
 "Event": "Gebeurtenis",
 "Event reports": "Gerapporteerde berichten",
-"Events to go through per room, newest first": "Aantal gebeurtenissen per kamer om te doorlopen, nieuwste eerst",
+"Events per room (newest first)": "Berichten per kamer, nieuwste eerst",
 "Every file shared in this room stops being served": "Elk bestand dat in deze kamer gedeeld is, wordt niet meer getoond",
 "Every file they uploaded stops being served": "Elk bestand dat hij uploadde, wordt niet meer getoond",
 "Every file this user uploaded to your server stops being served to anyone. The files stay on disk, and you can lift the quarantine per file later.": "Elk bestand dat deze gebruiker naar je server uploadde, wordt aan niemand meer getoond. De bestanden blijven op de schijf staan, en je kunt de quarantaine later per bestand opheffen.",
@@ -440,7 +440,7 @@
 "Read-only mode": "Alleen-lezenmodus",
 "Read-only mode hides every write action and refuses to send one, even if a screen still shows it.": "De alleen-lezenmodus verbergt elke schrijfactie en weigert er een te versturen, ook als een scherm ze nog toont.",
 "Reason (optional)": "Reden (optioneel)",
-"Reason (optional, visible to everyone)": "Reden (optioneel, zichtbaar voor iedereen)",
+"Reason (optional, public)": "Reden (optioneel, openbaar)",
 "Redact": "Wissen",
 "Redact all messages": "Alle berichten wissen",
 "Redact everything {a0} sent?": "Alles wissen wat {a0} verstuurde?",
@@ -743,5 +743,7 @@
 "No permission to read or write there": "Geen toestemming om daar te lezen of te schrijven",
 "There's no space left": "Er is geen ruimte meer vrij",
 "The port is already in use": "De poort is al in gebruik",
-"Loading…": "Laden…"
+"Loading…": "Laden…",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
+"User": "Gebruiker"
 }

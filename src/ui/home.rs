@@ -125,14 +125,20 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
 /// counts) included, would be wider than the window.
 fn fit_selected_label(bar: &gtk::Box, parts: &[(&'static str, gtk::Button, gtk::Image, gtk::Label)]) {
     let Some(sel) = parts.iter().find(|p| p.1.has_css_class("selected")) else { return };
-    let room = bar.parent().map(|p| p.width()).unwrap_or(0);
+    // The window's width: the bar's own parent grows with a bar that is too wide.
+    let room = bar.root().map(|r| r.width()).unwrap_or(0);
     if room <= 0 {
         return;
     }
     sel.3.set_visible(true);
-    let (_, natural, _, _) = bar.measure(gtk::Orientation::Horizontal, -1);
-    if natural > room {
-        sel.3.set_visible(false);
+    bar.remove_css_class("tight");
+    let too_wide = || bar.measure(gtk::Orientation::Horizontal, -1).1 > room;
+    if too_wide() {
+        // Large text: closer together first, so the name can stay.
+        bar.add_css_class("tight");
+        if too_wide() {
+            sel.3.set_visible(false);
+        }
     }
 }
 

@@ -61,10 +61,16 @@ pub fn stat_tile(label: &str, value: &str, sub: Option<&str>) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
     b.add_css_class("stat-tile");
     b.set_hexpand(true);
-    b.append(&widgets::label(label));
-    b.append(&gtk::Label::builder().label(value).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["stat-metric"]).build());
+    let wrapping = |text: &str, classes: &[&str]| gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(classes.to_vec()).build();
+    let name = widgets::label(label);
+    name.set_wrap(true);
+    name.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    name.set_ellipsize(gtk::pango::EllipsizeMode::None);
+    b.append(&name);
+    // A long value ("652,3 GB") is set smaller, and takes a second line where even that is too wide.
+    b.append(&wrapping(value, if value.chars().count() > 5 { &["stat-metric", "long"] } else { &["stat-metric"] }));
     if let Some(s) = sub {
-        b.append(&gtk::Label::builder().label(s).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+        b.append(&wrapping(s, &["caption", "dim-label"]));
     }
     b
 }

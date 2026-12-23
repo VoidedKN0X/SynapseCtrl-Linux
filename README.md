@@ -65,7 +65,7 @@ Everything SynapseCtrl for Android does, on a Linux phone:
   (gnome-keyring); and the **app lock** with its own PIN (600,000 rounds of PBKDF2, very obvious PINs
   refused), fingerprint unlock through fprintd, a growing wait after wrong PINs that survives
   restarts, "lock again" timing, **Confirm changes** before anything changes a server, and "Forgot
-  PIN?". While locked, your tokens stay encrypted with the PIN and nothing is sent to your servers,
+  PIN?", which asks for the phone's own password and removes your servers before the lock goes off. While locked, your tokens stay encrypted with the PIN and nothing is sent to your servers,
   unless background checks are on.
 - **Back up and restore settings** to a file (the Android app's format): the privacy switches and
   the notification choices, never servers, tokens, the PIN or certificates.
@@ -168,9 +168,7 @@ none), the Android share sheet for invites (the invite is shown with Copy, E-mai
 copied passwords as sensitive for keyboards, the Android battery-optimisation rows and the ntfy app's
 battery note (Linux has no per-app battery limits; SynapseCtrl keeps running in the background and
 starts at login while background checks are on), the notification permission prompt and notification
-channels, hiding notification text on the lock screen (that's Phosh's own setting), confirming
-"Forgot PIN?" with the phone's screen lock (no such prompt for apps; with a fingerprint enrolled it
-asks for that), and the Android Keystore/StrongBox (tokens and keys live in the keyring instead). On
+channels, hiding notification text on the lock screen (that's Phosh's own setting), and the Android Keystore/StrongBox (tokens and keys live in the keyring instead). On
 Android the ntfy app receives pushes; here SynapseCtrl subscribes to your ntfy server itself.
 **Colour from wallpaper**: Phosh offers apps no wallpaper colours (Material You), so SynapseCtrl works
 its tones out from the accent colour chosen in the phone's settings (libadwaita's system accent) the

@@ -36,5 +36,7 @@
 "{n} minutes ago": "vor {n} Minuten",
 "Run in the background": "Im Hintergrund ausführen",
 "Keeps SynapseCtrl running after you close it, and starts it when you log in. Off: no checks or push notifications while it's closed.": "Lässt SynapseCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung. Aus: keine Prüfungen und keine Push-Benachrichtigungen, solange es geschlossen ist.",
-"Copied. It leaves the clipboard after a minute.": "Kopiert. Nach einer Minute wird die Zwischenablage geleert."
+"Copied. It leaves the clipboard after a minute.": "Kopiert. Nach einer Minute wird die Zwischenablage geleert.",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal.",
+"User": "Benutzer"
 }

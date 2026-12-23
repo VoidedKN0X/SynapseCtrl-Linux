@@ -38,6 +38,9 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 /* 12 (Android: 16): GTK's font sets the names a few pixels wider than Roboto; they should fit a 372 px phone whole. */
 .ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 12px; }
 .ctrl-tab-label { font-weight: 600; font-size: 10.5pt; }
+.ctrl-tabbar.tight { margin: 0 8px 12px 8px; }
+.ctrl-tabbar.tight .ctrl-tab { min-width: 42px; }
+.ctrl-tabbar.tight .ctrl-tab-label { font-size: 9.5pt; }
 
 /* The top of a main tab (TabTitle): the wordmark and the profile picture, 20 in from the edges. */
 /* With the header bar's own 6 a side: the wordmark 20 in, the profile picture 20 from the right (Gutter). */
@@ -148,6 +151,7 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 /* StatTile: a card, 14 inside, the metric number 30 semibold. */
 .stat-tile { padding: 14px; border-radius: 28px; background: var(--card-bg-color); }
 .stat-metric { font-size: 22.5pt; font-weight: 600; letter-spacing: -0.9px; font-feature-settings: "tnum"; }
+.stat-metric.long { font-size: 17pt; }
 /* Avatars in lists: round tiles in the raised tone. */
 .avatar-tile { border-radius: 999px; background: var(--ctrl-raised); color: var(--ctrl-accent-text); font-weight: 600; }
 /* You: the 68 accent tile (corners 22) with the server's initial, the name in 24 bold. */

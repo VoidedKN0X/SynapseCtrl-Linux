@@ -47,7 +47,7 @@ pub fn open(win: &Window, user_id: &str) {
 pub fn open_with(win: &Window, user_id: &str, then: Option<&str>) {
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let ctx = Rc::new(Ctx { win: win.clone(), id: user_id.to_string(), holder: holder.clone(), busy: Busy::default(), info: RefCell::new(None), title: RefCell::new(None), then: RefCell::new(then.map(str::to_string)) });
-    let (page, _) = widgets::page(user_id, &widgets::scroll(&holder));
+    let (page, _) = widgets::page(t("User"), &widgets::scroll(&holder));
     ctx.title.replace(Some(page.clone()));
     win.push(&page);
     load(&ctx);
@@ -466,8 +466,8 @@ fn deactivate_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
 
 fn redact_dialog(ctx: &Rc<Ctx>, i: &Rc<Info>) {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let (f1, reason) = parts::field(t("Reason (optional, visible to everyone)"), "");
-    let (f2, limit) = parts::field(t("Events to go through per room, newest first"), "1000");
+    let (f1, reason) = parts::field(t("Reason (optional, public)"), "");
+    let (f2, limit) = parts::field(t("Events per room (newest first)"), "1000");
     limit.set_input_purpose(gtk::InputPurpose::Digits);
     limit.set_max_length(6);
     b.append(&f1);
@@ -485,7 +485,7 @@ fn redact_dialog(ctx: &Rc<Ctx>, i: &Rc<Info>) {
     let (r2, l2) = (reason.clone(), limit.clone());
     parts::typed_confirm(&ctx.win, &f("Redact everything {a0} sent?", &[("a0", &i.user.label())]), &body, &i.user.name, t("Redact"), Some(b.upcast()), move || {
         let Some(n) = l2.text().trim().parse::<i64>().ok().filter(|n| (1..=100_000).contains(n)) else {
-            c2.win.toast(t("Events to go through per room, newest first"));
+            c2.win.toast(t("Events per room (newest first)"));
             return;
         };
         let Some(c) = client() else { return };

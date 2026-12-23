@@ -348,7 +348,7 @@ pub fn open_user(win: &Window, user_id: &str) {
     }
     col.append(&list.root);
     list.reload();
-    let (page, _) = widgets::page(&f("Media of {a0}", &[("a0", &user_id)]), &widgets::scroll(&col));
+    let (page, _) = widgets::page(&f("Media of {a0}", &[("a0", &user_id.trim_start_matches('@').split(':').next().unwrap_or_default())]), &widgets::scroll(&col));
     win.push(&page);
 }
 

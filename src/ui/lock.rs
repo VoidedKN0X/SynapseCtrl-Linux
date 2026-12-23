@@ -384,21 +384,19 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     p.set_message(t("Couldn't show the screen lock prompt"), true);
                     return;
                 }
-                forget_everything();
+                if crate::data::reset::begin() {
+                    crate::notify::forget_all();
+                }
+                if !crate::data::reset::run() {
+                    p.set_message(t("Couldn't delete everything, so the app lock stays on. Try again."), true);
+                    return;
+                }
+                crate::data::session::changed();
                 SHOWN.with(|s| s.set(false));
                 win.nav().pop_to_tag("home");
             });
         },
     );
-}
-
-/// "Forgot PIN?": the sealed secrets can't be read any more, so remove every server and start over.
-pub fn forget_everything() {
-    crate::notify::forget_all();
-    servers::remove_all();
-    lock::disable();
-    prefs::update(|p| p.lock_changes = false);
-    crate::data::session::changed();
 }
 
 // ---------------------------------------------------------------- PIN screens

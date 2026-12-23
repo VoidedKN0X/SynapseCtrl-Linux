@@ -187,7 +187,7 @@
 "Erased": "Effacé",
 "Event": "Événement",
 "Event reports": "Signalements d'événements",
-"Events to go through per room, newest first": "Événements à parcourir par salon, les plus récents d'abord",
+"Events per room (newest first)": "Événements par salon (récents)",
 "Every file shared in this room stops being served": "Chaque fichier partagé dans ce salon n'est plus servi",
 "Every file they uploaded stops being served": "Chaque fichier qu'il a envoyé n'est plus servi",
 "Every file this user uploaded to your server stops being served to anyone. The files stay on disk, and you can lift the quarantine per file later.": "Chaque fichier que cet utilisateur a envoyé sur votre serveur n'est plus servi à personne. Les fichiers restent sur le disque, et vous pourrez lever la quarantaine fichier par fichier plus tard.",
@@ -440,7 +440,7 @@
 "Read-only mode": "Mode lecture seule",
 "Read-only mode hides every write action and refuses to send one, even if a screen still shows it.": "Le mode lecture seule masque toute action d'écriture et refuse de l'envoyer, même si un écran l'affiche encore.",
 "Reason (optional)": "Raison (facultatif)",
-"Reason (optional, visible to everyone)": "Raison (facultatif, visible par tous)",
+"Reason (optional, public)": "Raison (facultatif, publique)",
 "Redact": "Masquer",
 "Redact all messages": "Masquer tous les messages",
 "Redact everything {a0} sent?": "Masquer tout ce que {a0} a envoyé ?",
@@ -688,7 +688,7 @@
 "{a0} answered, but not like Synapse. Check the address: it should be where Synapse itself answers.": "{a0} a répondu, mais pas comme Synapse. Vérifiez l'adresse : ce doit être là où Synapse lui-même répond.",
 "{a0} answers, but not on /_synapse/admin (HTTP {a1}). If you restricted the admin API to your network, use Synapse's LAN address here, like http://192.168.0.20:8008.": "{a0} répond, mais pas sur /_synapse/admin (HTTP {a1}). Si vous avez limité l'API admin à votre réseau, utilisez ici l'adresse locale de Synapse, comme http://192.168.0.20:8008.",
 "{a0} cached files purged": "{a0} fichiers en cache purgés",
-"{a0} deactivated · {a1} in total": "{a0} désactivés · {a1} au total",
+"{a0} deactivated · {a1} in total": "Désactivés : {a0} · Total : {a1}",
 "{a0} devices": "{a0} appareils",
 "{a0} doesn't offer password login (it may use single sign-on or Matrix Authentication Service). Paste an access token from an admin account instead.": "{a0} ne propose pas la connexion par mot de passe (il utilise peut-être l'authentification unique ou Matrix Authentication Service). Collez plutôt un jeton d'accès d'un compte admin.",
 "{a0} files": "{a0} fichiers",
@@ -743,5 +743,7 @@
 "No permission to read or write there": "Pas d'autorisation de lire ou d'écrire à cet endroit",
 "There's no space left": "Il n'y a plus d'espace libre",
 "The port is already in use": "Le port est déjà utilisé",
-"Loading…": "Chargement…"
+"Loading…": "Chargement…",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"User": "Utilisateur"
 }

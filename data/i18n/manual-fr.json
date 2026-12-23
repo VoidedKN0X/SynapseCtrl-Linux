@@ -36,5 +36,7 @@
 "{n} minutes ago": "il y a {n} minutes",
 "Run in the background": "Fonctionner en arrière-plan",
 "Keeps SynapseCtrl running after you close it, and starts it when you log in. Off: no checks or push notifications while it's closed.": "Garde SynapseCtrl actif après sa fermeture et le lance à la connexion. Désactivé : ni vérifications ni notifications push tant qu'il est fermé.",
-"Copied. It leaves the clipboard after a minute.": "Copié. Le presse-papiers est vidé après une minute."
+"Copied. It leaves the clipboard after a minute.": "Copié. Le presse-papiers est vidé après une minute.",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"User": "Utilisateur"
 }

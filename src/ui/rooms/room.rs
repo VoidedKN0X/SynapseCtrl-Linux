@@ -46,7 +46,7 @@ pub fn open(win: &Window, room_id: &str) {
 /// Opens the room and then one of its dialogs (for checking screens on a device).
 pub fn open_with(win: &Window, room_id: &str, then: Option<&str>) {
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let (page, _) = widgets::page(room_id, &widgets::scroll(&holder));
+    let (page, _) = widgets::page(t("Room"), &widgets::scroll(&holder));
     let ctx = Rc::new(Ctx { win: win.clone(), id: room_id.to_string(), holder, busy: Busy::default(), page: page.clone(), loaded: Cell::new(false), then: std::cell::RefCell::new(then.map(str::to_string)) });
     win.push(&page);
     load(&ctx);

@@ -287,6 +287,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
                     body.append(&parts::ring_hero(&s.users_active.map(fmt::count).unwrap_or_else(|| "—".into()), t("Users"), fraction, line.as_deref()));
                     let stats = gtk::Box::new(gtk::Orientation::Horizontal, 10);
                     stats.set_homogeneous(true);
+                    // Large text: three tiles side by side would break their words, so one under the other.
+                    if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 115 * 1024) {
+                        stats.set_orientation(gtk::Orientation::Vertical);
+                    }
                     stats.set_margin_start(20);
                     stats.set_margin_end(20);
                     stats.set_margin_top(4);
