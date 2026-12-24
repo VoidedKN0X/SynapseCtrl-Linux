@@ -142,7 +142,11 @@ impl Window {
             let has = !crate::data::servers::all().is_empty();
             if has != had.get() {
                 had.set(has);
-                w.show_root();
+                // "Forgot PIN?" takes the servers away first, with the lock still on: its page stays, to
+                // say how it ended. The page underneath is replaced when that page goes (ui/lock.rs).
+                if has || !crate::data::reset::pending() {
+                    w.show_root();
+                }
             }
             crate::data::session::changed();
         });
@@ -184,7 +188,7 @@ impl Window {
     }
 
     /// First start (or every server removed): setup fills the screen, no tabs.
-    fn show_root(&self) {
+    pub fn show_root(&self) {
         if crate::data::servers::all().is_empty() {
             self.set_tabs(None);
             self.0.nav.replace(&[crate::ui::setup::first_page(self)]);

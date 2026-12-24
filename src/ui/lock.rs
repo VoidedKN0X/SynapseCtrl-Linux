@@ -94,7 +94,12 @@ fn unlocked(win: &Window) {
     let _ = servers::reseal_all();
     servers::reload();
     SHOWN.with(|s| s.set(false));
-    win.nav().pop_to_tag("home");
+    if servers::all().is_empty() {
+        // Nothing left to show under the lock ("Forgot PIN?" had taken the servers away already).
+        win.show_root();
+    } else {
+        win.nav().pop_to_tag("home");
+    }
     crate::data::session::changed();
     crate::notify::apply();
     for t in PENDING.with(|p| p.take()) {
@@ -415,7 +420,7 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                 }
                 crate::data::session::changed();
                 SHOWN.with(|s| s.set(false));
-                win.nav().pop_to_tag("home");
+                win.show_root();
             });
         },
     );
