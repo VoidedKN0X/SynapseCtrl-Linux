@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-24)
+
+Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, SynapseCtrl could come back locked with no PIN that opened it, and you had to add your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open SynapseCtrl again.
+
 ## v1.0.13 (2026-12-24)
 
 The app now rests while it is locked: about 0.1 instead of 2 wake-ups a second (measured three times on a Fairphone 6). Pull down to refresh also works on a short or empty list, such as Reports.
