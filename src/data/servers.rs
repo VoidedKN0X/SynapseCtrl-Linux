@@ -276,6 +276,11 @@ pub fn sealed_now(id: &str) -> bool {
     read_file().tokens.get(id).is_some_and(|e| !e.is_empty() && lock::is_sealed(&keys::decrypt_secret(e)))
 }
 
+/// Whether a saved login can still only be read with the lock's key.
+pub fn needs_lock() -> bool {
+    read_file().tokens.values().any(|e| lock::needs_key(&keys::decrypt_secret(e)))
+}
+
 /// Whether any saved token is sealed with the app lock.
 pub fn any_sealed() -> bool {
     has_sealed(&read_file())
@@ -381,6 +386,10 @@ pub fn unseal_all() -> anyhow::Result<()> {
 fn reseal(seal: bool) -> anyhow::Result<()> {
     let _g = FILE_LOCK.lock();
     let mut f = read_file();
+    // What the keyring can't open now reads as empty: never written back like that, nor taken for unsealed.
+    if keys::find(keys::CREDENTIALS, false).is_err() {
+        anyhow::bail!("{}", t("Couldn't open the keyring to keep your logins safe."));
+    }
     if lock::enabled() && !lock::is_open() && has_sealed(&f) {
         return Err(Locked.into());
     }
