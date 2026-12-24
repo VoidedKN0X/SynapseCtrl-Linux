@@ -160,7 +160,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let sc = widgets::scroll(&col);
     {
         let l = list.clone();
-        parts::pull_to_refresh(&sc, move || l.reload());
+        crate::ui::pull::on_pull(&sc, move || l.reload());
     }
     outer.append(&sc);
     {

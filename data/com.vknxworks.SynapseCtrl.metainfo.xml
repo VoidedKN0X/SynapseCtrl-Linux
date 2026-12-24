@@ -13,15 +13,42 @@
   </developer>
   <description>
     <p>SynapseCtrl administers your self-hosted Matrix Synapse server through Synapse's admin API. It is an admin tool, not a chat client.</p>
+    <p xml:lang="nl">SynapseCtrl beheert je zelf gehoste Matrix Synapse-server via de beheer-API van Synapse. Het is een beheertool, geen chatapp.</p>
+    <p xml:lang="fr">SynapseCtrl administre votre serveur Matrix Synapse auto-hébergé via l'API d'administration de Synapse. C'est un outil d'administration, pas un client de chat.</p>
+    <p xml:lang="de">SynapseCtrl verwaltet deinen selbst gehosteten Matrix-Synapse-Server über die Admin-API von Synapse. Es ist ein Verwaltungswerkzeug, kein Chat-Client.</p>
     <p>It is the Linux version of SynapseCtrl for Android. Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Het is de Linux-versie van SynapseCtrl voor Android. Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">C'est la version Linux de SynapseCtrl pour Android. Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Es ist die Linux-Version von SynapseCtrl für Android. Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Server overview</li>
+      <li xml:lang="nl">Overzicht van de server</li>
+      <li xml:lang="fr">Vue d'ensemble du serveur</li>
+      <li xml:lang="de">Serverübersicht</li>
       <li>Users and invites</li>
+      <li xml:lang="nl">Gebruikers en uitnodigingen</li>
+      <li xml:lang="fr">Utilisateurs et invitations</li>
+      <li xml:lang="de">Benutzer und Einladungen</li>
       <li>Rooms and media</li>
+      <li xml:lang="nl">Kamers en media</li>
+      <li xml:lang="fr">Salons et médias</li>
+      <li xml:lang="de">Räume und Medien</li>
       <li>Reports and federation</li>
+      <li xml:lang="nl">Meldingen van gebruikers en federatie</li>
+      <li xml:lang="fr">Signalements et fédération</li>
+      <li xml:lang="de">Gemeldete Inhalte und Föderation</li>
       <li>Server notices</li>
+      <li xml:lang="nl">Serverberichten</li>
+      <li xml:lang="fr">Annonces du serveur</li>
+      <li xml:lang="de">Servermitteilungen</li>
       <li>Notifications, also through ntfy</li>
+      <li xml:lang="nl">Meldingen, ook via ntfy</li>
+      <li xml:lang="fr">Notifications, aussi via ntfy</li>
+      <li xml:lang="de">Benachrichtigungen, auch über ntfy</li>
       <li>Several servers</li>
+      <li xml:lang="nl">Meerdere servers</li>
+      <li xml:lang="fr">Plusieurs serveurs</li>
+      <li xml:lang="de">Mehrere Server</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SynapseCtrl.desktop</launchable>

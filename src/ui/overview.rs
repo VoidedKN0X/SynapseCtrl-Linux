@@ -250,7 +250,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     col.append(&body);
     col.append(&parts::end_spacer());
     let sc = widgets::scroll(&col);
-    parts::pull_to_refresh(&sc, || refresh(true));
+    crate::ui::pull::on_pull(&sc, || refresh(true));
     outer.append(&sc);
 
     let fill = {

@@ -66,7 +66,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let ev_sc = widgets::scroll(&ev_col);
     {
         let e = events.clone();
-        parts::pull_to_refresh(&ev_sc, move || e.reload());
+        crate::ui::pull::on_pull(&ev_sc, move || e.reload());
     }
     stack.add_named(&ev_sc, Some("events"));
     let users_holder = gtk::Box::new(gtk::Orientation::Vertical, 0);

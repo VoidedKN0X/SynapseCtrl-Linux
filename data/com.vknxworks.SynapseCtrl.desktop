@@ -2,6 +2,9 @@
 Type=Application
 Name=SynapseCtrl
 GenericName=Matrix Synapse admin
+GenericName[nl]=Beheer van Matrix Synapse
+GenericName[fr]=Administration de Matrix Synapse
+GenericName[de]=Matrix-Synapse-Verwaltung
 Comment=Administer your Matrix Synapse server: users, invites, rooms, media, reports and health
 Comment[nl]=Beheer je Matrix Synapse-server: gebruikers, uitnodigingen, ruimtes, media, meldingen en gezondheid
 Comment[fr]=Administrez votre serveur Matrix Synapse : utilisateurs, invitations, salons, médias, signalements et santé

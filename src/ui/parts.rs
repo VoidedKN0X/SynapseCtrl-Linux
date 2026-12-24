@@ -666,21 +666,6 @@ mod tests {
     }
 }
 
-/// Pull down at the top of `sc` to call `f` (the Android screens' pull to refresh).
-pub fn pull_to_refresh(sc: &gtk::ScrolledWindow, f: impl Fn() + 'static) {
-    let last = Cell::new(0i64);
-    sc.connect_edge_overshot(move |_, pos| {
-        if pos == gtk::PositionType::Top {
-            let now = glib::monotonic_time();
-            // One refresh per pull, however long the overshoot lasts.
-            if now - last.get() > 1_500_000 {
-                last.set(now);
-                f();
-            }
-        }
-    });
-}
-
 /// The Pulse hero (PulseRingHero, CtrlHeroRing): one glowing 236 ring, lit for `fraction` with the
 /// accent running lighter halfway round, filling up when it appears, with a big value and a label
 /// inside and a line under it.

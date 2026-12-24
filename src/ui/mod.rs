@@ -13,6 +13,7 @@ pub mod notice;
 pub mod notifications;
 pub mod overview;
 pub mod parts;
+pub mod pull;
 pub mod reports;
 pub mod rooms;
 pub mod settings;
