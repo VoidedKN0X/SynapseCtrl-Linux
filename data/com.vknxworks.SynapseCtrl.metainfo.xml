@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.13" date="2026-12-24">
+      <description>
+        <p>The app now rests while it is locked: about 0.1 instead of 2 wake-ups a second (measured three times on a Fairphone 6). Pull down to refresh also works on a short or empty list, such as Reports.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-23">
       <description>
         <p>The users ring keeps its place when the overview refreshes; the fingerprint text says what really checks it on a Linux phone.</p>

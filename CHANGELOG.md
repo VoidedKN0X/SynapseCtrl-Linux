@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-24)
+
+The app now rests while it is locked: about 0.1 instead of 2 wake-ups a second (measured three times on a Fairphone 6). Pull down to refresh also works on a short or empty list, such as Reports.
+
 ## v1.0.12 (2026-12-23)
 
 The users ring keeps its place when the overview refreshes; the fingerprint text says what really checks it on a Linux phone.
