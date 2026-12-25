@@ -178,7 +178,7 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     if r.tombstoned {
         details.push(f("Replaced by {a0}", &[("a0", &r.replacement_room.clone().unwrap_or_else(|| "—".into()))]));
     }
-    let dr = widgets::row(t("Details"), Some(&details.join("\n")), Some("dialog-information-symbolic"));
+    let dr = widgets::row(t("Details"), Some(&details.join("\n")), Some("help-about-symbolic"));
     dr.set_subtitle_lines(8);
     g.add(&dr);
     let (w, id) = (ctx.win.clone(), ctx.id.clone());

@@ -7,6 +7,7 @@ pub mod blurbar;
 pub mod egg;
 pub mod home;
 pub mod invites;
+pub mod cover;
 pub mod lock;
 pub mod media;
 pub mod notice;

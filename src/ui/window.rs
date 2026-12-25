@@ -36,8 +36,8 @@ impl Window {
             .default_height(800)
             .width_request(360)
             .height_request(294)
-            .content(&overlay)
             .build();
+        crate::ui::cover::install(&win, &overlay);
         crate::rt::watch_touch(&win);
         crate::ui::release::watch(&win, &nav);
         let overlay = overlay.clone();
@@ -68,6 +68,8 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        crate::ui::lock::before_showing();
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {

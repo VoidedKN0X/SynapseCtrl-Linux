@@ -9,6 +9,7 @@
 //! could change something (anything but GET) is checked here, whatever screen asked for it: read-only
 //! mode refuses it before anything is sent, and the app lock's "Confirm changes" asks first.
 
+pub mod dial;
 pub mod admin;
 pub mod health;
 pub mod summary;

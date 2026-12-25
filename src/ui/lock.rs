@@ -9,59 +9,41 @@ use adw::prelude::*;
 use gtk::gio;
 use gtk::glib;
 
-use crate::data::{lock, prefs, servers};
+pub use crate::data::away::expect_return;
+use crate::data::{away, lock, prefs, servers};
 use crate::i18n::{f, t};
 use crate::rt;
+use crate::ui::cover::{self, own};
 use crate::ui::window::Window;
-
-thread_local! {
-    static BACKGROUND_AT: Cell<i64> = const { Cell::new(0) };
-    static EXPECT_AT: Cell<i64> = const { Cell::new(0) };
-    static EXEMPT: Cell<bool> = const { Cell::new(false) };
-    static SHOWN: Cell<bool> = const { Cell::new(false) };
-}
-
-fn now_ms() -> i64 {
-    glib::monotonic_time() / 1000
-}
-
-/// The app itself opens something else (file picker, browser, another Ctrl app): that trip doesn't
-/// count as leaving, unless you stay away for more than 5 minutes.
-pub fn expect_return() {
-    EXPECT_AT.with(|e| e.set(now_ms()));
-}
 
 fn timeout_ms() -> Option<i64> {
     prefs::load().lock_timeout_secs().map(|s| s * 1000)
 }
 
 pub fn on_background() {
-    if !lock::enabled() || !lock::is_open() {
-        return;
-    }
-    let now = now_ms();
-    BACKGROUND_AT.with(|b| b.set(now));
-    let expect = EXPECT_AT.with(|e| e.replace(0));
-    let exempt = expect > 0 && now - expect < 5_000;
-    EXEMPT.with(|e| e.set(exempt));
-    // "As soon as you leave" locks right away, so the key is gone while SynapseCtrl is in the background.
-    if timeout_ms() == Some(0) && !exempt {
+    away::left();
+    // "As soon as you leave" locks without waiting for the return, so the key is gone while SynapseCtrl
+    // is in the background.
+    away::when_gone(|| {
+        if lock::enabled() && lock::is_open() && timeout_ms() == Some(0) && away::must_lock(Some(0)) {
+            lock_now();
+        }
+    });
+}
+
+/// The window is about to come back on the screen: the lock covers it first.
+pub fn before_showing() {
+    if lock::enabled() && lock::is_open() && away::must_lock(timeout_ms()) {
         lock_now();
     }
 }
 
 pub fn on_foreground() {
-    let since = BACKGROUND_AT.with(|b| b.replace(0));
-    let exempt = EXEMPT.with(|e| e.replace(false));
-    if lock::enabled() && lock::is_open() && since > 0 {
-        if let Some(limit) = timeout_ms() {
-            let limit = if exempt { limit.max(5 * 60_000) } else { limit };
-            if now_ms() - since >= limit {
-                lock_now();
-            }
-        }
+    if lock::enabled() && lock::is_open() && away::must_lock(timeout_ms()) {
+        lock_now();
     }
-    if lock::enabled() && !lock::is_open() && !SHOWN.with(|s| s.get()) {
+    away::here();
+    if lock::enabled() && !lock::is_open() {
         if let Some(w) = Window::current() {
             lock_screen(&w);
         }
@@ -89,16 +71,15 @@ pub fn open_after_unlock(target: &str) {
 }
 
 fn unlocked(win: &Window) {
+    away::here();
     lock::mark_confirmed();
     // Seal any login left unsealed (SynapseCtrl stopped between setting up the lock and sealing them).
     let _ = servers::reseal_all();
     servers::reload();
-    SHOWN.with(|s| s.set(false));
+    cover::hide(win.widget());
     if servers::all().is_empty() {
         // Nothing left to show under the lock ("Forgot PIN?" had taken the servers away already).
         win.show_root();
-    } else {
-        win.nav().pop_to_tag("home");
     }
     crate::data::session::changed();
     crate::notify::apply();
@@ -288,7 +269,7 @@ fn watch_lockout(p: &Rc<Pad>, normal: Rc<dyn Fn() -> String>) {
 
 /// The lock screen over the whole app, until the PIN or a fingerprint unlocks it.
 pub fn lock_screen(win: &Window) {
-    if SHOWN.with(|s| s.replace(true)) {
+    if cover::shown(win.widget()) {
         return;
     }
     let p = pad(t("Locked"));
@@ -385,8 +366,7 @@ pub fn lock_screen(win: &Window) {
         forgot.connect_clicked(move |_| forgot_pin(&win, &p));
     }
     watch_lockout(&p, normal.clone());
-    let page = adw::NavigationPage::builder().title(t("Locked")).can_pop(false).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
-    win.nav().push(&page);
+    cover::show(win.widget(), &gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build());
     p.root.grab_focus();
     // Offered straight away on every lock, once the window is on screen.
     if bio {
@@ -397,7 +377,7 @@ pub fn lock_screen(win: &Window) {
 
 fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     let (win2, p) = (win.clone(), p.clone());
-    crate::ui::widgets::confirm(
+    own(|| crate::ui::widgets::confirm(
         win,
         t("Forgot your PIN?"),
         Some(t("The PIN can't be recovered, because it encrypts your saved access tokens. SynapseCtrl will remove every server with its token. The tokens stay valid on the server until you log them out there (for example from the admin account's session list). Nothing else changes on your servers. If your phone has a screen lock, you'll confirm with it first.")),
@@ -419,11 +399,15 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     return;
                 }
                 crate::data::session::changed();
-                SHOWN.with(|s| s.set(false));
+                cover::hide(win.widget());
+                // What was open belonged to what is gone.
+                if let Some(d) = win.widget().visible_dialog() {
+                    d.force_close();
+                }
                 win.show_root();
             });
         },
-    );
+    ));
 }
 
 // ---------------------------------------------------------------- PIN screens
