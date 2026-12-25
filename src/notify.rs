@@ -141,6 +141,10 @@ async fn check_server(server: &Server, c: &Synapse, s: &prefs::Prefs, prev: Chec
 
 /// The server didn't answer (or refused the token or admin access): notify after two failed checks in a row.
 fn unreachable(server: &Server, s: &prefs::Prefs, prev: CheckState, e: ApiError, now: i64) -> CheckResult {
+    // The keyring didn't answer: that says nothing about the server.
+    if matches!(e, ApiError::NoKey) {
+        return CheckResult { post: vec![], cancel: BTreeSet::new(), state: CheckState { last_check_at: now, last_result: "failed".into(), ..prev } };
+    }
     let count = prev.unreachable_count + 1;
     let key = format!("{}:unreachable", server.id);
     let mut active = prev.active.clone();

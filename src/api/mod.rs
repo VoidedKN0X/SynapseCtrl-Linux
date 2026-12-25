@@ -73,6 +73,8 @@ pub enum ApiError {
     Server(u16, Option<String>),
     /// SynapseCtrl is locked and the token is sealed.
     Locked,
+    /// The saved token couldn't be read: the keyring doesn't answer.
+    NoKey,
 }
 
 impl std::fmt::Display for ApiError {
@@ -87,7 +89,7 @@ impl ApiError {
     pub fn is_connection_wide(&self) -> bool {
         matches!(
             self,
-            ApiError::Unreachable(_) | ApiError::Unauthorized(_) | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_) | ApiError::PinMismatch | ApiError::UntrustedCertificate | ApiError::CleartextRefused | ApiError::Redirect(_) | ApiError::NotSynapse
+            ApiError::Unreachable(_) | ApiError::Unauthorized(_) | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_) | ApiError::PinMismatch | ApiError::UntrustedCertificate | ApiError::CleartextRefused | ApiError::Redirect(_) | ApiError::NotSynapse | ApiError::NoKey
         )
     }
 
@@ -338,7 +340,7 @@ impl Synapse {
         self.check_scheme()?;
         let token = if auth { self.token() } else { String::new() };
         if auth && token.is_empty() {
-            return Err(if crate::data::lock::enabled() && !crate::data::lock::is_open() && servers::sealed_now(&self.0.server.id) { ApiError::Locked } else { ApiError::Unauthorized(None) });
+            return Err(if crate::data::lock::enabled() && !crate::data::lock::is_open() && servers::sealed_now(&self.0.server.id) { ApiError::Locked } else if servers::unread(&self.0.server.id) { ApiError::NoKey } else { ApiError::Unauthorized(None) });
         }
         let u = self.url(api, segments, query);
         let mut req = self.0.http.request(method.clone(), u).header("Accept", "application/json");

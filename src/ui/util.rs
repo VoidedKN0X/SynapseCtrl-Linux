@@ -27,6 +27,7 @@ pub fn error_message(e: &ApiError, host: &str) -> String {
         ApiError::ReadOnly => t("This server is in read-only mode, so nothing was changed. Turn read-only mode off to make changes.").into(),
         ApiError::Cancelled => t("Cancelled: the change wasn't confirmed with your fingerprint or app PIN, so nothing was sent.").into(),
         ApiError::Server(code, _) => f("Synapse returned an error ({a0}).", &[("a0", code)]),
+        ApiError::NoKey => t("This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment.").into(),
         ApiError::Locked => t("SynapseCtrl is locked. Unlock it and try again.").into(),
     };
     // Synapse's own wording helps for refused and failed requests; network errors' detail is noise.
@@ -64,28 +65,7 @@ impl std::fmt::Display for Message {
 }
 impl std::error::Error for Message {}
 
-thread_local! {
-    static FEEDBACK: std::cell::RefCell<Option<gtk::gio::DBusProxy>> = const { std::cell::RefCell::new(None) };
-}
-
 /// A light tick through feedbackd (Android's haptic feedback): "button-pressed" or "button-released".
 pub fn haptic(event: &'static str) {
-    use gtk::{gio, glib};
-    use gtk::prelude::*;
-    let have = FEEDBACK.with(|f| f.borrow().clone());
-    let send = move |p: &gio::DBusProxy| {
-        let hints = glib::VariantDict::new(None).end();
-        p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
-    };
-    match have {
-        Some(p) => send(&p),
-        None => {
-            gio::DBusProxy::for_bus(gio::BusType::Session, gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gio::Cancellable::NONE, move |r| {
-                if let Ok(p) = r {
-                    send(&p);
-                    FEEDBACK.with(|f| f.replace(Some(p)));
-                }
-            });
-        }
-    }
+    crate::haptic::haptic(crate::app_id(), event);
 }

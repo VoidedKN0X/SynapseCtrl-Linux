@@ -285,17 +285,8 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
 }
 
 fn block_switch(ctx: &Rc<Ctx>, blocked: bool) -> adw::SwitchRow {
-    let guard = Rc::new(Cell::new(false));
-    let row = widgets::switch_row(t("Block room"), Some(t("Nobody on your server can join it")), Some("action-unavailable-symbolic"), blocked, |_| {});
     let c2 = ctx.clone();
-    row.connect_active_notify(move |r| {
-        if guard.get() {
-            return;
-        }
-        let on = r.is_active();
-        guard.set(true);
-        r.set_active(!on);
-        guard.set(false);
+    widgets::asking_row(t("Block room"), Some(t("Nobody on your server can join it")), Some("action-unavailable-symbolic"), blocked, move |on| {
         let c3 = c2.clone();
         let (title, body, label) = if on { (t("Block this room?"), t("Nobody on your server can join it from now on. People already in it stay, and nothing is deleted."), t("Block")) } else { (t("Unblock this room?"), t("People on your server can join it again."), t("Unblock")) };
         widgets::confirm(&c2.win, title, Some(body), label, on, move || {
@@ -303,8 +294,7 @@ fn block_switch(ctx: &Rc<Ctx>, blocked: bool) -> adw::SwitchRow {
             let id = c3.id.clone();
             change(&c3, t("Saved"), async move { c.set_blocked(&id, on).await });
         });
-    });
-    row
+    })
 }
 
 fn kick_dialog(ctx: &Rc<Ctx>, user_id: &str) {

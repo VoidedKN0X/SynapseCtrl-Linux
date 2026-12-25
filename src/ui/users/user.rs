@@ -315,19 +315,8 @@ enum Toggle {
 /// A switch that asks first: flipping it shows the confirmation, and the switch only changes once the
 /// change went through (the page reloads).
 fn confirm_switch(ctx: &Rc<Ctx>, title: &str, sub: &str, icon: &str, active: bool, kind: Toggle) -> adw::SwitchRow {
-    let guard = Rc::new(Cell::new(false));
     let c2 = ctx.clone();
-    let g2 = guard.clone();
-    let row = widgets::switch_row(title, Some(sub), Some(icon), active, move |_| {});
-    row.connect_active_notify(move |r| {
-        if g2.get() {
-            return;
-        }
-        let on = r.is_active();
-        // Back to how it is on the server until the change is confirmed and done.
-        g2.set(true);
-        r.set_active(!on);
-        g2.set(false);
+    widgets::asking_row(title, Some(sub), Some(icon), active, move |on| {
         let Some(info) = c2.info.borrow().clone() else { return };
         let label = info.user.label();
         let (title, body, confirm, danger, success) = match (kind, on) {
@@ -353,8 +342,7 @@ fn confirm_switch(ctx: &Rc<Ctx>, title: &str, sub: &str, icon: &str, active: boo
                 }
             });
         });
-    });
-    row
+    })
 }
 
 fn logout_device(ctx: &Rc<Ctx>, d: &AdminDevice) {

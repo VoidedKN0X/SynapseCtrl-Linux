@@ -15,6 +15,11 @@ use serde::{Deserialize, Serialize};
 use crate::data::{keys, lock, prefs};
 use crate::i18n::t;
 
+/// Garbled in a damaged file counts as on: damage doesn't take a protection off. (Missing: from an older version, off.)
+fn on_if_garbled<'d, D: serde::Deserializer<'d>>(d: D) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(d)?.as_bool().unwrap_or(true))
+}
+
 /// A saved Synapse server. The access token is never part of it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -36,6 +41,7 @@ pub struct Server {
     /// The user allowed plain HTTP for this server (only for addresses on their own network).
     pub allow_http: bool,
     /// Hide every action that changes something on this server, and refuse to send one.
+    #[serde(deserialize_with = "on_if_garbled")]
     pub read_only: bool,
     /// Last seen Synapse version, e.g. 1.163.2.
     pub version: String,
@@ -163,23 +169,19 @@ static FILE_LOCK: Mutex<()> = Mutex::new(());
 /// Servers in read-only mode right now, for the HTTP client on any thread.
 static READ_ONLY: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 
-fn path() -> std::path::PathBuf {
+pub fn path() -> std::path::PathBuf {
     prefs::dir().join("servers.json")
 }
 
 fn read_file() -> File {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    let mut f: File = crate::intact::load(&path());
+    // (Of a damaged row there may be too little left to be a server.)
+    f.servers.retain(|s| !s.id.is_empty() && !s.url.is_empty());
+    f
 }
 
 fn write_file(f: &File) -> anyhow::Result<()> {
-    let p = path();
-    if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let tmp = p.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(f)?)?;
-    let _ = std::fs::set_permissions(&tmp, <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o600));
-    std::fs::rename(&tmp, &p)?;
+    crate::intact::write(&path(), &serde_json::to_vec_pretty(f)?)?;
     sync_read_only(&f.servers);
     Ok(())
 }
@@ -268,6 +270,11 @@ pub fn secrets(id: &str) -> Secrets {
     Secrets { token: f.tokens.get(id).map(|s| dec(s)).unwrap_or_default() }
 }
 
+/// A saved login is there, but the keyring didn't give the key to read it. (After an attempt to read it.)
+pub fn unread(id: &str) -> bool {
+    keys::credentials_missing() && read_file().tokens.get(id).is_some_and(|e| !e.is_empty())
+}
+
 /// The server's token is sealed and SynapseCtrl is locked, so nothing can sign in to it right now.
 pub fn sealed_now(id: &str) -> bool {
     if lock::is_open() {
@@ -279,11 +286,6 @@ pub fn sealed_now(id: &str) -> bool {
 /// Whether a saved login can still only be read with the lock's key.
 pub fn needs_lock() -> bool {
     read_file().tokens.values().any(|e| lock::needs_key(&keys::decrypt_secret(e)))
-}
-
-/// Whether any saved token is sealed with the app lock.
-pub fn any_sealed() -> bool {
-    has_sealed(&read_file())
 }
 
 /// Reads the servers again and tells every screen.
@@ -360,6 +362,10 @@ pub fn remove(id: &str) -> anyhow::Result<()> {
         let mut f = read_file();
         f.servers.retain(|s| s.id != id);
         f.tokens.remove(id);
+        // (The last sign-in takes what was kept of a damaged list along.)
+        if f.servers.is_empty() && !super::kept_copies::delete(&path()) {
+            return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into());
+        }
         write_file(&f)?;
     }
     crate::data::cache::forget_server(id);
@@ -444,5 +450,23 @@ mod tests {
         assert!(is_private_host("synapse"));
         assert!(!is_private_host("8.8.8.8"));
         assert!(!is_private_host("example.org"));
+    }
+
+    #[test]
+    fn a_garbled_read_only_flag_is_on() {
+        let on = |json: &str| {
+            let d = std::env::temp_dir().join(format!("synapsectrl-read-only-{}", std::process::id()));
+            std::fs::create_dir_all(&d).unwrap();
+            let p = d.join("server.json");
+            std::fs::write(&p, json).unwrap();
+            let s: super::Server = crate::intact::load(&p);
+            let _ = std::fs::remove_dir_all(&d);
+            assert_eq!(s.id, "a");
+            s.read_only
+        };
+        for x in ["\"tr\"", "null", "7", "{}", "true"] {
+            assert!(on(&format!(r#"{{"id":"a","readOnly":{x}}}"#)), "{x}");
+        }
+        assert!(!on(r#"{"id":"a","readOnly":false}"#) && !on(r#"{"id":"a"}"#));
     }
 }

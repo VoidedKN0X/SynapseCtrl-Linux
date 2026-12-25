@@ -92,7 +92,7 @@ fn empty(dir: &Path, keep: &[&str]) -> bool {
 fn erase() -> bool {
     servers::remove_all();
     prefs::update(|p| p.lock_changes = false);
-    let config = empty(&prefs::dir(), &["lock.json", "settings.json", MARKER]);
+    let config = empty(&prefs::dir(), &["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", "settings.json", MARKER]);
     empty(&prefs::data_dir(), &[]) && config
 }
 

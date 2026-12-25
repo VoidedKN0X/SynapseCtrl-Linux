@@ -7,6 +7,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use serde_json::{Value, json};
 
+use crate::ui::backup_whole;
 use crate::api::Synapse;
 use crate::data::{lock, prefs, servers, session};
 use crate::i18n::{f, t};
@@ -194,21 +195,44 @@ fn events_of(v: &Value) -> Option<Vec<String>> {
     v.get("events").and_then(|e| e.as_array()).map(|a| a.iter().filter_map(|x| x.as_str()).filter(|x| prefs::EVENTS.contains(x)).map(str::to_string).collect())
 }
 
+/// What the file is made of, each with what is said when some of it couldn't be read.
+fn made_of() -> [(std::path::PathBuf, &'static str); 1] {
+    [(crate::data::prefs::path(), t("Settings: some are back to what they were at the start. Check them."))]
+}
+
+/// False, with the reason shown, while something of it can't be opened.
+fn can(win: &Window, title: &str) -> bool {
+    backup_whole::can(win.widget(), title, &made_of(), false)
+}
+
 fn backup_group(win: &Window) -> gtk::Box {
     let g = Group::new(Some(t("Back up and restore"))).with_footer(t("A small file with SynapseCtrl's own settings: the two privacy switches, and what the background checks notify about, how often and the media limit. Your servers, access tokens, app PIN and trusted certificates are never in it. Restoring never touches the app lock, never turns background checks or push on or off, and never turns a privacy switch off."));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Save settings to a file"), Some(t("Pick where to keep it")), Some("document-save-symbolic"), move || {
+        if !can(&w, t("No file was written")) {
+            return;
+        }
         let d = gtk::FileDialog::builder().title(t("Save settings to a file")).initial_name(format!("synapsectrl-settings-{}.json", crate::fmt::file_date())).build();
         lock_ui::expect_return();
         let w2 = w.clone();
         d.save(Some(w.widget()), gtk::gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
-            let ok = file.path().is_some_and(|p| std::fs::write(p, to_json(&prefs::load())).is_ok());
+            let text = to_json(&prefs::load());
+            if !can(&w2, t("No file was written")) {
+                return;
+            }
+            let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
+            if ok && backup_whole::said_missing(w2.widget(), &made_of()) {
+                return;
+            }
             w2.toast(if ok { t("Settings saved") } else { t("Couldn't save the file") });
         });
     }));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Restore settings from a file"), Some(t("Shows what will change and asks first")), Some("document-open-symbolic"), move || {
+        if !can(&w, t("Nothing was restored")) {
+            return;
+        }
         let d = gtk::FileDialog::builder().title(t("Restore settings from a file")).build();
         lock_ui::expect_return();
         let w2 = w.clone();
