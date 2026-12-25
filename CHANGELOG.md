@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-25)
+
+tapping "Suspend" on the page of a user froze SynapseCtrl; seen in 1.0.14. From the code, "Server admin", "Shadow-ban", "Lock account" and "Block room" did the same. All five now ask first, send the change once, and show what the server says. A damaged settings or server file no longer counts as an empty one: SynapseCtrl says what it couldn't read and keeps that file. The app lock stays on when its file is damaged, and so do read-only mode and, with the app lock on, "Confirm changes". Adding, changing or removing a server and read-only mode say so when they couldn't be saved. Saving settings to a file no longer cuts an older file short when the phone is full. The PIN keys stay in place when the message above them changes. **New:** short vibrations in the same places as on Android; they follow the phone's feedback setting. Checked on a Fairphone 6 with test servers; nobody has felt the vibrations yet.
+
 ## v1.0.14 (2026-12-24)
 
 Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, SynapseCtrl could come back locked with no PIN that opened it, and you had to add your servers again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open SynapseCtrl again.
