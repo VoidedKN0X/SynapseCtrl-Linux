@@ -10,6 +10,7 @@ use crate::i18n::{f, t};
 pub fn error_message(e: &ApiError, host: &str) -> String {
     let base = match e {
         ApiError::Unreachable(_) => f("Can't reach {a0}. Check the address and that your phone is on a network that can reach it.", &[("a0", &host)]),
+        ApiError::NoAnswer => f("{a0} gave no answer, so it isn't known whether this was done. Refresh and look first.", &[("a0", &host)]),
         ApiError::UntrustedCertificate => f("The certificate of {a0} isn't trusted.", &[("a0", &host)]),
         ApiError::PinMismatch => f("{a0} presents a different certificate from the one you trusted. SynapseCtrl stopped connecting to protect your access token.", &[("a0", &host)]),
         ApiError::BadLogin(_) => t("Wrong username or password, or the server refused the login.").into(),

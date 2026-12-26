@@ -39,6 +39,8 @@ pub const DEVICE_NAME: &str = "SynapseCtrl (Linux)";
 pub enum ApiError {
     /// No route, DNS failure, refused or timed out.
     Unreachable(String),
+    /// A change went out and no (whole) answer came: it may have been carried out.
+    NoAnswer,
     /// The certificate isn't trusted and hasn't been pinned.
     UntrustedCertificate,
     /// The server now presents a different certificate from the pinned one.
@@ -105,6 +107,14 @@ impl ApiError {
             cur = c.source();
         }
         ApiError::Unreachable(if e.is_timeout() { "timeout".into() } else if e.is_connect() { "connect".into() } else { "io".into() })
+    }
+
+    /// The same for a change: only a connection that couldn't be made says that it wasn't carried out.
+    fn of_change(e: &reqwest::Error) -> ApiError {
+        match ApiError::from_reqwest(e) {
+            ApiError::Unreachable(_) if !e.is_connect() && !e.is_builder() => ApiError::NoAnswer,
+            e => e,
+        }
     }
 }
 
@@ -353,8 +363,7 @@ impl Synapse {
         if auth {
             req = req.header("Authorization", format!("Bearer {token}"));
         }
-        let r = req.send().await.map_err(|e| ApiError::from_reqwest(&e))?;
-        parse(r, api).await
+        answer(req, api, write).await
     }
 
     /// Raw bytes of an authenticated media download (a thumbnail), at most `max` bytes. Ok(None) when
@@ -447,14 +456,20 @@ impl Synapse {
     }
 }
 
-/// Reads a Synapse response: the JSON on success, an ApiError otherwise.
-async fn parse(r: reqwest::Response, api: Api) -> Result<Value, ApiError> {
+/// Sends a request, once, and reads the answer. `write`: it changes something on the server.
+async fn answer(req: reqwest::RequestBuilder, api: Api, write: bool) -> Result<Value, ApiError> {
+    let failed = if write { ApiError::of_change } else { ApiError::from_reqwest };
+    parse(req.send().await.map_err(|e| failed(&e))?, api, failed).await
+}
+
+/// Reads a Synapse response: the JSON on success, an ApiError otherwise (`failed`: when it breaks off).
+async fn parse(r: reqwest::Response, api: Api, failed: fn(&reqwest::Error) -> ApiError) -> Result<Value, ApiError> {
     let code = r.status().as_u16();
     let location = r.headers().get("Location").and_then(|l| l.to_str().ok()).map(str::to_string);
     let req_url = r.url().clone();
     let retry = r.headers().get("Retry-After").is_some();
     let _ = retry;
-    let text = r.text().await.map_err(|e| ApiError::from_reqwest(&e))?;
+    let text = r.text().await.map_err(|e| failed(&e))?;
     let trimmed = text.trim_start();
     let looks_json = trimmed.starts_with('{') || trimmed.starts_with('[');
     let ok = (200..300).contains(&code);
@@ -552,6 +567,33 @@ mod read_only_tests {
             assert!(refused(b.delete(Api::Admin(1), &["event_reports", "7"], None).await));
             assert_eq!(hits.load(Ordering::SeqCst), 0);
         });
+    }
+
+    /// A change without a whole answer may have been carried out, and it goes out once; what only asks is not reached.
+    #[tokio::test]
+    async fn no_answer_to_a_change_is_unknown() {
+        for said in ["", "HTTP/1.1 200 OK\r\nContent-Length: 90\r\n\r\n{\"id\""] {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let (url, hits) = (format!("http://{}", l.local_addr().unwrap()), Arc::new(AtomicUsize::new(0)));
+            let h = hits.clone();
+            std::thread::spawn(move || {
+                for mut c in l.incoming().flatten() {
+                    let _ = c.read(&mut [0u8; 4096]);
+                    h.fetch_add(1, Ordering::SeqCst);
+                    let _ = c.write_all(said.as_bytes());
+                }
+            });
+            let http = reqwest::Client::new();
+            let e = answer(http.post(&url), Api::Admin(1), true).await;
+            assert!(matches!(e, Err(ApiError::NoAnswer)), "{e:?}");
+            assert_eq!(hits.load(Ordering::SeqCst), 1);
+            let e = answer(http.get(&url), Api::Admin(1), false).await;
+            assert!(matches!(e, Err(ApiError::Unreachable(_))), "{e:?}");
+        }
+        // Nobody there: it never went out.
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let e = answer(reqwest::Client::new().post(format!("http://{closed}")), Api::Admin(1), true).await;
+        assert!(matches!(e, Err(ApiError::Unreachable(_))), "{e:?}");
     }
 
     /// Plain HTTP only goes to an address on your own network, and only when you allowed it.

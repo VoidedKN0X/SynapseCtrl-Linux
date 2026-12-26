@@ -769,5 +769,10 @@
 "What you saved before couldn't be read, so this list is empty. What couldn't be read was not deleted.": "Ce que vous aviez enregistré n'a pas pu être lu, cette liste est donc vide. Ce qui n'a pas pu être lu n'a pas été supprimé.",
 "What you saved before can't be opened right now. Nothing was deleted. Close the app and open it again.": "Ce que vous aviez enregistré ne peut pas être ouvert pour l'instant. Rien n'a été supprimé. Fermez l'appli et rouvrez-la.",
 "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ils sont chiffrés, et le trousseau de ce téléphone ne répond pas. Ils reviennent dès qu'il répond. Rien n'a été supprimé.",
-"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"{a0} gave no answer, so it isn't known whether this was done. Refresh and look first.": "{a0} n'a pas répondu, on ne sait donc pas si cela a été fait. Actualisez et regardez d'abord.",
+"{a0} gave no answer, so it isn't known whether the notice was sent. The user may have got it.": "{a0} n'a pas répondu, on ne sait donc pas si l'avis a été envoyé. L'utilisateur l'a peut-être reçu.",
+"{n} user may have got it: the server gave no answer.": "{n} utilisateur l'a peut-être reçu : le serveur n'a pas répondu.",
+"{n} users may have got it: the server gave no answer.": "{n} utilisateurs l'ont peut-être reçu : le serveur n'a pas répondu.",
+"{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} figure toujours dans la liste, car ce téléphone n'a pas pu enregistrer la modification, mais sa session sur le serveur est terminée. Libérez de l'espace, puis supprimez-le de nouveau."
 }

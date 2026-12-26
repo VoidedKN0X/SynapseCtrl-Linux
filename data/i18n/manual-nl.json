@@ -60,5 +60,10 @@
 "What you saved before couldn't be read, so this list is empty. What couldn't be read was not deleted.": "Wat je eerder had opgeslagen kon niet gelezen worden, daarom is deze lijst leeg. Wat niet gelezen kon worden, is niet verwijderd.",
 "What you saved before can't be opened right now. Nothing was deleted. Close the app and open it again.": "Wat je eerder had opgeslagen kan nu niet geopend worden. Er is niets verwijderd. Sluit de app en open hem weer.",
 "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ze zijn versleuteld, en de sleutelbos van deze telefoon antwoordt niet. Ze komen terug zodra die antwoordt. Er is niets verwijderd.",
-"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"{a0} gave no answer, so it isn't known whether this was done. Refresh and look first.": "{a0} gaf geen antwoord, dus het is niet bekend of dit gedaan is. Ververs en kijk eerst.",
+"{a0} gave no answer, so it isn't known whether the notice was sent. The user may have got it.": "{a0} gaf geen antwoord, dus het is niet bekend of het bericht verstuurd is. De gebruiker kan het gekregen hebben.",
+"{n} user may have got it: the server gave no answer.": "{n} gebruiker kan het gekregen hebben: de server gaf geen antwoord.",
+"{n} users may have got it: the server gave no answer.": "{n} gebruikers kunnen het gekregen hebben: de server gaf geen antwoord.",
+"{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} staat hier nog in de lijst omdat deze telefoon de wijziging niet kon opslaan, maar de aanmelding op de server is beëindigd. Maak wat ruimte vrij en verwijder hem dan nog eens."
 }

@@ -11,7 +11,7 @@ use adw::prelude::*;
 use crate::api::admin::{UserOrder, full_user_id};
 use crate::api::ApiError;
 use crate::data::session;
-use crate::i18n::{f, t};
+use crate::i18n::{f, p, t};
 use crate::rt;
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
@@ -138,7 +138,15 @@ pub fn open(win: &Window, initial_user: &str) {
                     let result: Result<String, ApiError> = match tg {
                         Some(uid) => {
                             let (c2, u2, m2) = (c.clone(), uid.clone(), msg.clone());
-                            rt::run(async move { c2.send_server_notice(&u2, &m2).await }).await.map(|_| f("Notice sent to {a0}", &[("a0", &uid)]))
+                            match rt::run(async move { c2.send_server_notice(&u2, &m2).await }).await {
+                                Err(ApiError::NoAnswer) => {
+                                    // (The text stays.)
+                                    busy.set(false);
+                                    w3.toast(&f("{a0} gave no answer, so it isn't known whether the notice was sent. The user may have got it.", &[("a0", &host)]));
+                                    return refresh();
+                                }
+                                r => r.map(|_| f("Notice sent to {a0}", &[("a0", &uid)])),
+                            }
                         }
                         None => {
                             // Every active local user, one notice each.
@@ -160,7 +168,7 @@ pub fn open(win: &Window, initial_user: &str) {
                             match all {
                                 Err(e) => Err(e),
                                 Ok(all) => {
-                                    let (mut sent, mut first_err) = (0, None);
+                                    let (mut sent, mut unknown, mut first_err) = (0, 0, None);
                                     let mut fatal = None;
                                     progress.set_visible(true);
                                     for (i, id) in all.iter().enumerate() {
@@ -168,6 +176,8 @@ pub fn open(win: &Window, initial_user: &str) {
                                         let (c3, id2, m3) = (c.clone(), id.clone(), msg.clone());
                                         match rt::run(async move { c3.send_server_notice(&id2, &m3).await }).await {
                                             Ok(()) => sent += 1,
+                                            // Sent again it could arrive twice.
+                                            Err(ApiError::NoAnswer) => unknown += 1,
                                             Err(e) => {
                                                 // Server notices not enabled: every other one would fail the same way.
                                                 if i == 0 {
@@ -179,10 +189,15 @@ pub fn open(win: &Window, initial_user: &str) {
                                         }
                                     }
                                     progress.set_visible(false);
-                                    match (fatal, first_err) {
-                                        (Some(e), _) => Err(e),
-                                        (None, None) => Ok(f("Notice sent to {a0} users", &[("a0", &sent)])),
-                                        (None, Some(e)) => Ok(f("Sent to {a0} of {a1} users. {a2}", &[("a0", &sent), ("a1", &all.len()), ("a2", &crate::ui::util::error_message(&e, &host))])),
+                                    let mut rest = vec![];
+                                    if unknown > 0 {
+                                        rest.push(p("{n} user may have got it: the server gave no answer.", "{n} users may have got it: the server gave no answer.", unknown, &[]));
+                                    }
+                                    rest.extend(first_err.map(|e| crate::ui::util::error_message(&e, &host)));
+                                    match fatal {
+                                        Some(e) => Err(e),
+                                        None if rest.is_empty() => Ok(f("Notice sent to {a0} users", &[("a0", &sent)])),
+                                        None => Ok(f("Sent to {a0} of {a1} users. {a2}", &[("a0", &sent), ("a1", &all.len()), ("a2", &rest.join(" "))])),
                                     }
                                 }
                             }

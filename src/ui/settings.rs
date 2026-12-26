@@ -418,7 +418,11 @@ fn remove_server(win: &Window, s: &servers::Server) {
             .await
         };
         if let Err(e) = servers::remove(&srv.id) {
-            w.toast(&crate::ui::util::humanize(&e));
+            if logged_out {
+                widgets::message(&w, t("Remove server"), &f("{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.", &[("a0", &srv.name)]));
+            } else {
+                w.toast(&crate::ui::util::humanize(&e));
+            }
             return;
         }
         crate::notify::forget_server(&srv.id);
