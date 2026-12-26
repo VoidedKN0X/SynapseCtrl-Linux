@@ -41,6 +41,7 @@ pub fn open_target(win: &Window, target: &str) {
     match (head, rest) {
         ("overview" | "users" | "rooms" | "media" | "reports", None) => win.select_tab(head),
         ("you", _) => you::open(win),
+        #[cfg(feature = "testhooks")]
         ("toast", _) => win.toast("A message that is long enough to wrap over two lines"),
         ("settings", _) => settings::open(win),
         ("servers", _) => settings::open_servers(win),
@@ -57,7 +58,9 @@ pub fn open_target(win: &Window, target: &str) {
         ("user-sessions", Some(id)) => users::sessions::open(win, id),
         ("room", Some(id)) => rooms::room::open(win, id),
         // Testing hooks: open a page and one of its dialogs ("room-purge/<id>", "user-deactivate/<id>").
+        #[cfg(feature = "testhooks")]
         ("room-purge" | "room-delete", Some(id)) => rooms::room::open_with(win, id, head.strip_prefix("room-")),
+        #[cfg(feature = "testhooks")]
         ("user-deactivate" | "user-redact" | "user-threepids" | "user-password", Some(id)) => users::user::open_with(win, id, head.strip_prefix("user-")),
         ("room-messages", Some(id)) => rooms::messages::open(win, id),
         ("report", Some(id)) => {

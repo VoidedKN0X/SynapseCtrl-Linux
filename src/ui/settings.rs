@@ -16,6 +16,17 @@ use crate::ui::lock as lock_ui;
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
 
+thread_local! {
+    /// The fingerprint row that shows now: this page is built anew every time it shows.
+    static FP_ROW: std::cell::RefCell<gtk::glib::WeakRef<adw::SwitchRow>> = std::cell::RefCell::new(gtk::glib::WeakRef::new());
+}
+
+fn sync_fp_row() {
+    if let Some(r) = FP_ROW.with(|r| r.borrow().upgrade()) {
+        r.set_active(lock::biometric_enabled());
+    }
+}
+
 pub fn open(win: &Window) {
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let fill: Rc<dyn Fn()> = {
@@ -99,11 +110,25 @@ fn content(win: &Window) -> gtk::Box {
             rt::spawn_local(async move {
                 if !lock_ui::fingerprint_available().await {
                     w.toast(t("Set up a fingerprint on this phone first"));
-                } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
-                    w.toast(t("Couldn't set up fingerprint unlock"));
+                    return sync_fp_row();
                 }
+                // (Left without the PIN: the row is right again when this page shows, below.)
+                let w2 = w.clone();
+                lock_ui::pin_request(&w, lock_ui::Request::Fingerprint, move || {
+                    let (w, at) = (w2.clone(), lock::locks());
+                    w.toast(t("Touch the fingerprint sensor"));
+                    rt::spawn_local(async move {
+                        let ok = lock_ui::verify_fingerprint_since(at).await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default());
+                        if !ok && lock::locks() == at {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
+                        sync_fp_row();
+                    });
+                });
             });
         });
+        FP_ROW.with(|r| r.replace(bio.downgrade()));
+        bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
         g.add(&bio);
         let b2 = bio.clone();
         rt::spawn_local(async move {
@@ -274,7 +299,7 @@ fn backup_group(win: &Window) -> gtk::Box {
             let w3 = w2.clone();
             widgets::confirm(&w2, t("Restore these settings?"), Some(&body), t("Restore"), false, move || {
                 let v = v.clone();
-                prefs::update(move |p| {
+                let (_, saved) = prefs::change(move |p| {
                     // Never turns a privacy switch off, never touches background checks or push being on.
                     p.hide_screenshots = p.hide_screenshots || v.get("hideScreenshots").and_then(|x| x.as_bool()) == Some(true);
                     p.hide_recents = p.hide_recents || v.get("hideRecents").and_then(|x| x.as_bool()) == Some(true);
@@ -289,7 +314,9 @@ fn backup_group(win: &Window) -> gtk::Box {
                     }
                 });
                 crate::notify::apply();
-                w3.toast(t("Settings restored"));
+                if saved {
+                    w3.toast(t("Settings restored"));
+                }
             });
         });
     }));
@@ -372,6 +399,10 @@ fn servers_content(win: &Window) -> gtk::Box {
 /// Removing still happens when the server can't be reached.
 fn remove_server(win: &Window, s: &servers::Server) {
     let (w, srv) = (win.clone(), s.clone());
+    if let Err(e) = servers::can_save() {
+        w.toast(&crate::ui::util::humanize(&e));
+        return;
+    }
     rt::spawn_local(async move {
         let sealed = servers::sealed_now(&srv.id);
         let s2 = srv.clone();
@@ -386,15 +417,13 @@ fn remove_server(win: &Window, s: &servers::Server) {
             })
             .await
         };
+        if let Err(e) = servers::remove(&srv.id) {
+            w.toast(&crate::ui::util::humanize(&e));
+            return;
+        }
         crate::notify::forget_server(&srv.id);
         crate::ui::overview::forget(&srv.id);
-        match servers::remove(&srv.id) {
-            Ok(()) => session::changed(),
-            Err(e) => {
-                w.toast(&crate::ui::util::humanize(&e));
-                return;
-            }
-        }
+        session::changed();
         if !logged_out {
             widgets::message(&w, t("Remove server"), &f("{a0} was removed, but its access token couldn't be logged out on the server. Log it out there yourself (the \"SynapseCtrl (Android)\" device of your admin account).", &[("a0", &srv.name)]).replace("(Android)", "(Linux)"));
         }

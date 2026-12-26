@@ -82,6 +82,15 @@ impl AdminUser {
     }
 }
 
+/// The whole list in Synapse's answer for `user_id`; None when the answer is another's, or lacks the list or a part.
+fn threepids_of(v: &Value, user_id: &str) -> Option<Vec<Threepid>> {
+    if v.get("name")?.as_str()? != user_id {
+        return None;
+    }
+    let text = |t: &Value, k: &str| t.get(k)?.as_str().filter(|s| !s.is_empty()).map(str::to_string);
+    v.get("threepids")?.as_array()?.iter().map(|t| Some(Threepid { medium: text(t, "medium")?, address: text(t, "address")? })).collect()
+}
+
 /// @alex:example.org → alex.
 pub fn localpart(user_id: &str) -> String {
     let t = user_id.trim_start_matches('@');
@@ -200,6 +209,12 @@ impl Synapse {
     /// GET /_synapse/admin/v2/users/<user_id>.
     pub async fn user(&self, user_id: &str) -> Result<AdminUser, ApiError> {
         Ok(AdminUser::from(&self.get(V2, &["users", user_id], &[]).await?))
+    }
+
+    /// The account's e-mail addresses and phone numbers, to send back changed ([Self::set_threepids] replaces them
+    /// all). An answer that doesn't clearly hold them is an error: taken for "none", saving would remove the others.
+    pub async fn threepids_to_change(&self, user_id: &str) -> Result<Vec<Threepid>, ApiError> {
+        threepids_of(&self.get(V2, &["users", user_id], &[]).await?, user_id).ok_or(ApiError::NotSynapse)
     }
 
     /// PUT /_synapse/admin/v2/users/<user_id>: creates the account (or changes it, if it exists).
@@ -847,6 +862,30 @@ impl Synapse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn addresses_are_only_changed_when_all_are_known() {
+        let id = "@alex:example.org";
+        let mail = json!({"medium": "email", "address": "alex@example.org", "added_at": 1, "validated_at": 1});
+        let got = threepids_of(&json!({"name": id, "threepids": [mail, {"medium": "msisdn", "address": "32470000000"}]}), id).unwrap();
+        assert_eq!(got.iter().map(|t| t.address.as_str()).collect::<Vec<_>>(), ["alex@example.org", "32470000000"]);
+        assert!(threepids_of(&json!({"name": id, "threepids": []}), id).unwrap().is_empty());
+        for bad in [
+            json!({}),
+            json!(null),
+            json!([]),
+            json!({"name": id}),
+            json!({"name": id, "threepids": null}),
+            json!({"name": id, "threepids": {}}),
+            json!({"threepids": [mail]}),
+            json!({"name": "@bo:example.org", "threepids": [mail]}),
+            json!({"name": id, "threepids": [mail, {"medium": "email"}]}),
+            json!({"name": id, "threepids": [mail, {"medium": "email", "address": ""}]}),
+            json!({"name": id, "threepids": [mail, "bo@example.org"]}),
+        ] {
+            assert!(threepids_of(&bad, id).is_none(), "{bad}");
+        }
+    }
 
     /// Synapse's answer for the rooms that take the most space, as its documentation shows it.
     #[test]

@@ -24,7 +24,8 @@ struct Info {
     user: AdminUser,
     devices: Option<Vec<AdminDevice>>,
     rooms: Option<Vec<String>>,
-    media: Option<UserMediaStat>,
+    /// (None inside: nothing uploaded.)
+    media: Option<Option<UserMediaStat>>,
     rate: Option<RateLimit>,
 }
 
@@ -70,7 +71,7 @@ fn load(ctx: &Rc<Ctx>) {
     rt::spawn_local(async move {
         let r = rt::run(async move {
             let (user, devices, rooms, media, rate) = tokio::join!(c.user(&id), c.devices(&id), c.joined_rooms(&id), c.user_media_stat(&id), c.rate_limit(&id));
-            Ok::<_, ApiError>(Info { user: user?, devices: devices.ok().map(|d| d.0), rooms: rooms.ok(), media: media.ok().flatten(), rate: rate.ok() })
+            Ok::<_, ApiError>(Info { user: user?, devices: devices.ok().map(|d| d.0), rooms: rooms.ok(), media: media.ok(), rate: rate.ok() })
         })
         .await;
         while let Some(c) = ctx.holder.first_child() {
@@ -179,7 +180,7 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     body.append(&g.root);
 
     // --- Devices
-    let g = Group::new(Some(&f("Devices ({a0})", &[("a0", &i.devices.as_ref().map(|d| d.len()).unwrap_or(0))])));
+    let g = Group::new(Some(&f("Devices ({a0})", &[("a0", &i.devices.as_ref().map_or("–".to_string(), |d| d.len().to_string()))])));
     match &i.devices {
         None => g.add(&widgets::row(t("Couldn't load"), None, None)),
         Some(devs) => {
@@ -228,14 +229,19 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     let g = Group::new(Some(t("Rooms and media")));
     let rooms = i.rooms.clone().unwrap_or_default();
     let first: String = rooms.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
-    g.add(&widgets::row(&f("{a0} joined rooms", &[("a0", &rooms.len())]), if first.is_empty() { None } else { Some(&first) }, Some("chat-message-new-symbolic")));
+    let title = if i.rooms.is_some() { f("{a0} joined rooms", &[("a0", &rooms.len())]) } else { t("Couldn't load").into() };
+    g.add(&widgets::row(&title, if first.is_empty() { None } else { Some(&first) }, Some("chat-message-new-symbolic")));
     for r in rooms.iter().take(25) {
         let (w, r2) = (ctx.win.clone(), r.clone());
         let row = widgets::nav_row(r, None, None, move || crate::ui::rooms::room::open(&w, &r2));
         row.add_css_class("mono-subtitle");
         g.add(&row);
     }
-    let media = i.media.as_ref().map(|m| f("{a0} files · {a1}", &[("a0", &m.media_count), ("a1", &fmt::bytes(m.media_length))])).unwrap_or_else(|| t("No uploaded media").into());
+    let media = match &i.media {
+        Some(Some(m)) => f("{a0} files · {a1}", &[("a0", &m.media_count), ("a1", &fmt::bytes(m.media_length))]),
+        Some(None) => t("No uploaded media").into(),
+        None => t("Couldn't load").into(),
+    };
     let (w, id) = (ctx.win.clone(), ctx.id.clone());
     g.add(&widgets::nav_row(t("Uploaded media"), Some(&media), Some("folder-pictures-symbolic"), move || crate::ui::media::open_user(&w, &id)));
     body.append(&g.root);
@@ -666,7 +672,7 @@ fn threepids_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
             let want: Vec<(String, String)> = wanted.iter().map(key).collect();
             let removed: Vec<(String, String)> = before.iter().filter(|x| !want.contains(x)).cloned().collect();
             let added: Vec<Threepid> = wanted.iter().filter(|t| !before.contains(&key(t))).cloned().collect();
-            let current = c.user(&id).await?.threepids;
+            let current = c.threepids_to_change(&id).await?;
             let mut next: Vec<Threepid> = current.iter().filter(|t| !removed.contains(&key(t))).cloned().collect();
             for a in added {
                 if !current.iter().any(|t| key(t) == key(&a)) {

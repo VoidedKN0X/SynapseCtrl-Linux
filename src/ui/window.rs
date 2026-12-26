@@ -137,6 +137,14 @@ impl Window {
     /// Builds the main screen (setup when no server is saved), and the lock screen over it when the
     /// app lock is on.
     pub fn start(&self) {
+        let me = self.clone();
+        crate::saved::on_failure(move || {
+            let now = me.0.win.is_visible() && !crate::ui::cover::shown(&me.0.win) && (!crate::data::lock::enabled() || crate::data::lock::is_open());
+            if now {
+                me.toast(crate::i18n::t("This couldn't be saved. Is this phone's storage full?"));
+            }
+            now
+        });
         self.show_root();
         let w = self.clone();
         let had = std::cell::Cell::new(!crate::data::servers::all().is_empty());
@@ -165,6 +173,7 @@ impl Window {
         // (Read first: that is what finds the damage.)
         crate::data::servers::current();
         tell_unreadable(self.widget());
+        crate::saved::later();
     }
 
     /// Debugging aid (SYNAPSECTRL_DEBUG=size): lists the deepest widgets wider than a phone screen.

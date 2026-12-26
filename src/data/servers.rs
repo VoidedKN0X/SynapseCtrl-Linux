@@ -356,6 +356,13 @@ pub fn update(id: &str, change: impl FnOnce(&mut Server)) -> anyhow::Result<()> 
     Ok(())
 }
 
+/// Whether the file with the servers can be written now: the same is written again. Asked before a login is ended on
+/// its server, so none is ended for a server that then stays here.
+pub fn can_save() -> anyhow::Result<()> {
+    let _g = FILE_LOCK.lock();
+    write_file(&read_file())
+}
+
 pub fn remove(id: &str) -> anyhow::Result<()> {
     {
         let _g = FILE_LOCK.lock();
