@@ -595,15 +595,32 @@ pub fn error_block(e: &anyhow::Error, retry: impl Fn() + 'static) -> gtk::Box {
     b.set_margin_bottom(16);
     b.append(&widgets::text(&crate::ui::util::humanize(e), &["error-text"]));
     let r = gtk::Button::builder().label(t("Retry")).css_classes(["flat"]).halign(gtk::Align::Start).build();
-    r.connect_clicked(move |_| retry());
+    let retry = Rc::new(retry);
+    let again = retry.clone();
+    r.connect_clicked(move |_| again());
     b.append(&r);
-    // While the connection banner at the top says what's wrong (with its own Retry): not twice.
-    let hide = |b: &gtk::Box| b.set_visible(!session::connection().error.is_some_and(|e| !matches!(e, ApiError::Locked)));
-    hide(&b);
+    // While the connection banner at the top says what's wrong (with its own Retry): not twice. Only the tabs have that
+    // banner; a page opened from them stayed empty.
+    // Once the banner's Retry worked, the tab loads again by itself (a tab that isn't shown: when it is opened).
+    let due = Rc::new(Cell::new(false));
+    let d = due.clone();
+    b.connect_map(move |_| {
+        if d.replace(false) {
+            let retry = retry.clone();
+            glib::idle_add_local_once(move || retry());
+        }
+    });
+    let show = move |b: &gtk::Box| {
+        let banner = b.ancestor(adw::ViewStack::static_type()).is_some() && session::connection().error.is_some_and(|e| !matches!(e, ApiError::Locked));
+        due.set(due.get() || banner);
+        b.set_visible(!banner);
+    };
+    let s2 = show.clone();
+    b.connect_root_notify(move |b| s2(b));
     let w = b.downgrade();
     session::watch_connection(&b, move || {
         if let Some(b) = w.upgrade() {
-            hide(&b);
+            show(&b);
         }
     });
     b

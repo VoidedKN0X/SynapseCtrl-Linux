@@ -334,7 +334,15 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let f2 = fill.clone();
     watch(&outer, move || f2());
     let f3 = fill.clone();
-    session::watch_connection(&outer, move || f3());
+    let o = outer.downgrade();
+    session::watch_connection(&outer, move || {
+        f3();
+        // The banner's Retry worked, and nothing was loaded yet: load it now.
+        let failed = session::active().map(|s| state(&s.id)).is_some_and(|s| s.error.is_some() && s.summary.is_none() && !s.loading);
+        if failed && session::connection().error.is_none() && o.upgrade().is_some_and(|o| o.is_mapped()) {
+            refresh(true);
+        }
+    });
     let f4 = fill.clone();
     session::watch_active(&outer, move || {
         f4();
