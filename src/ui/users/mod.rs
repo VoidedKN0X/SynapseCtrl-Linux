@@ -111,7 +111,7 @@ pub fn user_row(win: &Window, u: &AdminUser) -> gtk::ListBoxRow {
     col.append(&top);
     col.append(&gtk::Label::builder().label(&u.name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", "dim-label"]).build());
     let seen = u.last_seen_ts.map(|s| f("seen {a0}", &[("a0", &fmt::relative(s))])).unwrap_or_else(|| t("Never seen").into());
-    let line = gtk::Label::builder().label(&seen).xalign(0.0).css_classes(["caption", "dim-label"]).build();
+    let line = gtk::Label::builder().label(&seen).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["caption", "dim-label"]).build();
     col.append(&line);
     b.append(&col);
     // Device counts for the list, a few at a time; a failure just leaves the count out.

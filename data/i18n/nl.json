@@ -774,5 +774,6 @@
 "{a0} gave no answer, so it isn't known whether the notice was sent. The user may have got it.": "{a0} gaf geen antwoord, dus het is niet bekend of het bericht verstuurd is. De gebruiker kan het gekregen hebben.",
 "{n} user may have got it: the server gave no answer.": "{n} gebruiker kan het gekregen hebben: de server gaf geen antwoord.",
 "{n} users may have got it: the server gave no answer.": "{n} gebruikers kunnen het gekregen hebben: de server gaf geen antwoord.",
-"{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} staat hier nog in de lijst omdat deze telefoon de wijziging niet kon opslaan, maar de aanmelding op de server is beëindigd. Maak wat ruimte vrij en verwijder hem dan nog eens."
+"{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} staat hier nog in de lijst omdat deze telefoon de wijziging niet kon opslaan, maar de aanmelding op de server is beëindigd. Maak wat ruimte vrij en verwijder hem dan nog eens.",
+"This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan."
 }

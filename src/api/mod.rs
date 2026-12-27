@@ -77,6 +77,8 @@ pub enum ApiError {
     Locked,
     /// The saved token couldn't be read: the keyring doesn't answer.
     NoKey,
+    /// A token is saved, but it can't be opened any more (damaged, or its key is gone).
+    LoginGone,
 }
 
 impl std::fmt::Display for ApiError {
@@ -91,7 +93,7 @@ impl ApiError {
     pub fn is_connection_wide(&self) -> bool {
         matches!(
             self,
-            ApiError::Unreachable(_) | ApiError::Unauthorized(_) | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_) | ApiError::PinMismatch | ApiError::UntrustedCertificate | ApiError::CleartextRefused | ApiError::Redirect(_) | ApiError::NotSynapse | ApiError::NoKey
+            ApiError::Unreachable(_) | ApiError::Unauthorized(_) | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_) | ApiError::PinMismatch | ApiError::UntrustedCertificate | ApiError::CleartextRefused | ApiError::Redirect(_) | ApiError::NotSynapse | ApiError::NoKey | ApiError::LoginGone
         )
     }
 
@@ -350,7 +352,7 @@ impl Synapse {
         self.check_scheme()?;
         let token = if auth { self.token() } else { String::new() };
         if auth && token.is_empty() {
-            return Err(if crate::data::lock::enabled() && !crate::data::lock::is_open() && servers::sealed_now(&self.0.server.id) { ApiError::Locked } else if servers::unread(&self.0.server.id) { ApiError::NoKey } else { ApiError::Unauthorized(None) });
+            return Err(if crate::data::lock::enabled() && !crate::data::lock::is_open() && servers::sealed_now(&self.0.server.id) { ApiError::Locked } else if servers::unread(&self.0.server.id) { ApiError::NoKey } else if servers::has_token(&self.0.server.id) { ApiError::LoginGone } else { ApiError::Unauthorized(None) });
         }
         let u = self.url(api, segments, query);
         let mut req = self.0.http.request(method.clone(), u).header("Accept", "application/json");
@@ -486,7 +488,8 @@ async fn parse(r: reqwest::Response, api: Api, failed: fn(&reqwest::Error) -> Ap
         return Err(ApiError::AdminApiUnavailable(code));
     }
     match code {
-        401 => return Err(ApiError::Unauthorized(detail)),
+        // (Without Synapse's own words it's a proxy or VPN page in between: that says nothing about the token.)
+        401 if !errcode.is_empty() => return Err(ApiError::Unauthorized(detail)),
         403 => return Err(ApiError::Forbidden(detail)),
         404 if errcode == "M_NOT_FOUND" => return Err(ApiError::NotFound(detail)),
         429 => return Err(ApiError::RateLimited),

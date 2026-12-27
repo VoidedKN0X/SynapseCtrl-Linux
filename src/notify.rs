@@ -25,7 +25,7 @@ use serde_json::Value;
 use crate::api::summary::{self, Severity};
 use crate::api::{ApiError, J, Synapse};
 use crate::data::servers::{self, Server};
-use crate::data::{cache, prefs};
+use crate::data::{cache, prefs, refused};
 use crate::i18n::{f, p, t};
 use crate::rt;
 
@@ -87,10 +87,16 @@ fn title(server: &Server, many: bool, text: &str) -> String {
 /// One background check of one server (Checker.check). Runs on Tokio.
 async fn check_server(server: &Server, c: &Synapse, s: &prefs::Prefs, prev: CheckState, many: bool) -> CheckResult {
     let now = crate::fmt::now_ms();
+    let token = servers::stored_token(&server.id);
     // Media usage is only added up when its notification is on; nothing else here reads it.
     let summary = match summary::load(c, s.event_on("HEALTH"), s.event_on("MEDIA"), false).await {
         Ok(sm) => sm,
-        Err(e) => return unreachable(server, s, prev, e, now),
+        Err(e) => {
+            if matches!(e, ApiError::Unauthorized(_)) {
+                refused::remember(&server.id, &token);
+            }
+            return unreachable(server, s, prev, e, now);
+        }
     };
     let mut conditions: Vec<Alert> = vec![];
     let mut events: Vec<Alert> = vec![];
@@ -153,7 +159,7 @@ fn unreachable(server: &Server, s: &prefs::Prefs, prev: CheckState, e: ApiError,
     if s.event_on("UNREACHABLE") && count >= 2 {
         active.insert(key.clone());
         if !prev.active.contains(&key) {
-            let sign_in = matches!(e, ApiError::Unauthorized(_) | ApiError::NotAdmin);
+            let sign_in = matches!(e, ApiError::Unauthorized(_) | ApiError::LoginGone | ApiError::NotAdmin);
             post.push(Alert {
                 key: key.clone(),
                 severity: Severity::Warning,
@@ -204,8 +210,13 @@ async fn run_checks() -> Vec<(Vec<Alert>, BTreeSet<String>)> {
         if servers::sealed_now(&s.id) {
             continue;
         }
-        let c = Synapse::background(&s);
-        let r = check_server(&s, &c, &p, last_check(&s.id), many).await;
+        let r = if refused::is(&s.id, &servers::stored_token(&s.id)) {
+            // The server said no to exactly this token, maybe in a process before this one: it isn't sent again.
+            unreachable(&s, &p, last_check(&s.id), ApiError::Unauthorized(None), crate::fmt::now_ms())
+        } else {
+            let c = Synapse::background(&s);
+            check_server(&s, &c, &p, last_check(&s.id), many).await
+        };
         cache::write_json("notify", &s.id, &r.state);
         out.push((r.post, r.cancel));
     }

@@ -88,6 +88,7 @@ fn main() -> gtk::glib::ExitCode {
     let _ = rt::rt();
     // How the lock's file is, before anything is written.
     data::lock::init();
+    data::refused::keep_in(data::prefs::data_dir().join("refused"));
     // "Forgot PIN?" that was cut off is finished before anything shows.
     if data::reset::pending() {
         data::reset::run();
@@ -165,6 +166,10 @@ fn activate(app: &adw::Application, show: bool) {
     // ends right away.
     if !show && ui::window::Window::current().is_none() && (ntfyctrl::in_use() || !notify::keeps_running()) {
         return;
+    }
+    if show {
+        // (Each saved token may go out once more.)
+        data::refused::start_anew();
     }
     if let Some(w) = ui::window::Window::current() {
         if show {

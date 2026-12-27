@@ -275,6 +275,11 @@ pub fn unread(id: &str) -> bool {
     keys::credentials_missing() && read_file().tokens.get(id).is_some_and(|e| !e.is_empty())
 }
 
+/// Whether a token is saved for `id`, readable or not.
+pub fn has_token(id: &str) -> bool {
+    read_file().tokens.get(id).is_some_and(|e| !e.is_empty())
+}
+
 /// The server's token is sealed and SynapseCtrl is locked, so nothing can sign in to it right now.
 pub fn sealed_now(id: &str) -> bool {
     if lock::is_open() {
@@ -363,6 +368,11 @@ pub fn can_save() -> anyhow::Result<()> {
     write_file(&read_file())
 }
 
+/// The token as it stands encrypted in the file, for refused.rs.
+pub fn stored_token(id: &str) -> String {
+    read_file().tokens.remove(id).unwrap_or_default()
+}
+
 pub fn remove(id: &str) -> anyhow::Result<()> {
     {
         let _g = FILE_LOCK.lock();
@@ -376,6 +386,7 @@ pub fn remove(id: &str) -> anyhow::Result<()> {
         write_file(&f)?;
     }
     crate::data::cache::forget_server(id);
+    crate::data::refused::forget(id);
     prefs::update(|p| {
         if p.active_server == id {
             p.active_server.clear();

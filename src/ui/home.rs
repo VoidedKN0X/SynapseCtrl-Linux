@@ -23,6 +23,9 @@ pub fn avatar(win: &Window) -> gtk::Widget {
                 }
                 None => b.set_icon_name(if session::active().is_some() { "avatar-default-symbolic" } else { "network-server-symbolic" }),
             }
+            // (Read aloud as its first letter otherwise: the label put in counts as the button's name.)
+            b.reset_relation(gtk::AccessibleRelation::LabelledBy);
+            b.update_property(&[gtk::accessible::Property::Label(t("You"))]);
             let c = session::connection();
             badge.set_visible(c.status.is_some() && c.error.is_none());
         }
@@ -131,12 +134,26 @@ fn fit_selected_label(bar: &gtk::Box, parts: &[(&'static str, gtk::Button, gtk::
         return;
     }
     sel.3.set_visible(true);
+    // (GTK keeps the sizes from before a change of class until it draws: measured afresh.)
+    let afresh = || parts.iter().for_each(|p| p.1.queue_resize());
     bar.remove_css_class("tight");
-    let too_wide = || bar.measure(gtk::Orientation::Horizontal, -1).1 > room;
-    if too_wide() {
+    afresh();
+    // A label even keeps its old font size until then, so the name is measured here, in the size
+    // style.css gives it (.ctrl-tab-label).
+    let too_wide = |points: f64| {
+        let l = sel.3.create_pango_layout(Some(sel.3.text().as_str()));
+        let mut font = l.context().font_description().unwrap_or_default();
+        font.set_size((points * f64::from(gtk::pango::SCALE)) as i32);
+        l.set_font_description(Some(&font));
+        let name = (l.size().0 + gtk::pango::SCALE - 1) / gtk::pango::SCALE;
+        let (with_old, old) = (bar.measure(gtk::Orientation::Horizontal, -1).1, sel.3.measure(gtk::Orientation::Horizontal, -1).1);
+        with_old - old + name > room
+    };
+    if too_wide(10.5) {
         // Large text: closer together first, so the name can stay.
         bar.add_css_class("tight");
-        if too_wide() {
+        afresh();
+        if too_wide(9.5) {
             sel.3.set_visible(false);
         }
     }
@@ -144,6 +161,8 @@ fn fit_selected_label(bar: &gtk::Box, parts: &[(&'static str, gtk::Button, gtk::
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    // (Large text: a wide tab made the window wider on every other tab too.)
+    stack.set_hhomogeneous(false);
     let tabs: [(&'static str, &'static str, &'static str); 5] = [
         ("overview", t("Overview"), "view-grid-symbolic"),
         ("users", t("Users"), "system-users-symbolic"),

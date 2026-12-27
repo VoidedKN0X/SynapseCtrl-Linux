@@ -15,6 +15,7 @@ pub fn error_message(e: &ApiError, host: &str) -> String {
         ApiError::PinMismatch => f("{a0} presents a different certificate from the one you trusted. SynapseCtrl stopped connecting to protect your access token.", &[("a0", &host)]),
         ApiError::BadLogin(_) => t("Wrong username or password, or the server refused the login.").into(),
         ApiError::Unauthorized(_) => t("The access token doesn't work any more (logged out or expired). Sign in again.").into(),
+        ApiError::LoginGone => t("This sign-in can't be read any more. Sign in again.").into(),
         ApiError::NotAdmin => t("This account isn't a server admin. Make it one on the server (see the README), or sign in with an admin account.").into(),
         ApiError::AdminApiUnavailable(code) => f("{a0} answers, but not on /_synapse/admin (HTTP {a1}). If you restricted the admin API to your network, use Synapse's LAN address here, like http://192.168.0.20:8008.", &[("a0", &host), ("a1", code)]),
         ApiError::NoPasswordLogin => f("{a0} doesn't offer password login (it may use single sign-on or Matrix Authentication Service). Paste an access token from an admin account instead.", &[("a0", &host)]),

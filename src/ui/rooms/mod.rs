@@ -44,21 +44,29 @@ pub fn room_row(win: &Window, r: &AdminRoom) -> gtk::ListBoxRow {
     b.append(&parts::avatar(r.avatar.as_deref(), &r.label(), 40));
     let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
     col.set_hexpand(true);
+    // Large text: the tags stand below the name, on as many lines as they need. Beside it they made the whole page wider
+    // than the screen.
+    let large = gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304 * 5 / 4);
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let tags = adw::WrapBox::builder().child_spacing(6).line_spacing(4).build();
     top.append(&gtk::Label::builder().label(r.label()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    let tag = |w: gtk::Label| if large { tags.append(&w) } else { top.append(&w) };
     if r.is_space() {
-        top.append(&parts::tag(t("Space"), "muted"));
+        tag(parts::tag(t("Space"), "muted"));
     }
     if r.public {
-        top.append(&parts::tag(t("Public"), ""));
+        tag(parts::tag(t("Public"), ""));
     }
     if r.encryption.is_some() {
-        top.append(&parts::tag(t("Encrypted"), "muted"));
+        tag(parts::tag(t("Encrypted"), "muted"));
     }
     if !r.federatable {
-        top.append(&parts::tag(t("Local only"), "muted"));
+        tag(parts::tag(t("Local only"), "muted"));
     }
     col.append(&top);
+    if tags.first_child().is_some() {
+        col.append(&tags);
+    }
     col.append(&gtk::Label::builder().label(r.canonical_alias.clone().unwrap_or_else(|| r.room_id.clone())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", "dim-label"]).build());
     let mut line = vec![];
     if let Some(size) = r.db_size {

@@ -463,6 +463,7 @@ pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static)
         }
     }
     b.set_child(Some(&content));
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }

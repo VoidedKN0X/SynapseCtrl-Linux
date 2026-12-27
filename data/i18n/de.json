@@ -774,5 +774,6 @@
 "{a0} gave no answer, so it isn't known whether the notice was sent. The user may have got it.": "{a0} hat nicht geantwortet. Ob der Hinweis gesendet wurde, ist nicht bekannt. Der Benutzer hat ihn vielleicht bekommen.",
 "{n} user may have got it: the server gave no answer.": "{n} Benutzer hat ihn vielleicht bekommen: Der Server hat nicht geantwortet.",
 "{n} users may have got it: the server gave no answer.": "{n} Benutzer haben ihn vielleicht bekommen: Der Server hat nicht geantwortet.",
-"{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} steht hier noch in der Liste, weil dieses Telefon die Änderung nicht speichern konnte, aber die Anmeldung auf dem Server ist beendet. Mach etwas Speicher frei und entferne ihn dann noch einmal."
+"{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} steht hier noch in der Liste, weil dieses Telefon die Änderung nicht speichern konnte, aber die Anmeldung auf dem Server ist beendet. Mach etwas Speicher frei und entferne ihn dann noch einmal.",
+"This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an."
 }

@@ -35,9 +35,13 @@ pub fn tab_title(text: &str, buttons: &[gtk::Widget]) -> gtk::Box {
     let l = widgets::tab_title(text);
     l.set_hexpand(true);
     b.append(&l);
+    // (Its margins, the row's, and the buttons beside it.)
+    let mut beside = 60;
     for w in buttons {
         b.append(w);
+        beside += 8 + w.measure(gtk::Orientation::Horizontal, -1).0;
     }
+    crate::ui::fit::number(&l, beside);
     b.set_margin_end(20);
     b
 }
@@ -269,11 +273,11 @@ pub fn connection_banner(win: &Window) -> gtk::Box {
             b.append(&row);
             let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 4);
             buttons.set_halign(gtk::Align::End);
-            let needs_setup = matches!(error, ApiError::PinMismatch | ApiError::Unauthorized(_) | ApiError::UntrustedCertificate | ApiError::Redirect(_) | ApiError::CleartextRefused | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_));
+            let needs_setup = matches!(error, ApiError::PinMismatch | ApiError::Unauthorized(_) | ApiError::LoginGone | ApiError::UntrustedCertificate | ApiError::Redirect(_) | ApiError::CleartextRefused | ApiError::NotAdmin | ApiError::AdminApiUnavailable(_));
             if needs_setup {
                 let label = match error {
                     ApiError::PinMismatch | ApiError::UntrustedCertificate => t("Check again"),
-                    ApiError::Unauthorized(_) => t("Sign in again"),
+                    ApiError::Unauthorized(_) | ApiError::LoginGone => t("Sign in again"),
                     _ => t("Change address or sign-in"),
                 };
                 let btn = banner_button(label);
@@ -393,7 +397,7 @@ pub fn form_dialog(win: &Window, title: &str, body: Option<&str>, content: &impl
 /// A labelled text entry for dialogs.
 pub fn field(label: &str, text: &str) -> (gtk::Box, gtk::Entry) {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    b.append(&gtk::Label::builder().label(label).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+    b.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["caption", "dim-label"]).build());
     let e = gtk::Entry::builder().text(text).build();
     b.append(&e);
     (b, e)
