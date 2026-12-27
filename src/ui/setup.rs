@@ -135,6 +135,10 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
     pw_b.set_active(true);
     seg.append(&pw_b);
     seg.append(&tok_b);
+    // Large text: the two under each other, or they are wider than the phone.
+    if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() as f64 / 98304.0 > 1.35) {
+        seg.set_orientation(gtk::Orientation::Vertical);
+    }
     form_box.append(&seg);
 
     let pw_group = Group::new(None);

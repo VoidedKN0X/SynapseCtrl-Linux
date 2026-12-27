@@ -114,6 +114,20 @@ pub fn scroll(body: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&clamp).build()
 }
 
+/// Empties `holder`, whose page is about to be drawn again. The cursor doesn't move to the next thing that takes it: that
+/// was the first line of the new page, and the page jumped back to its top after every change.
+pub fn take_out(holder: &gtk::Box) {
+    if let Some(root) = holder.root() {
+        if root.focus().is_some_and(|f| f.is_ancestor(holder)) {
+            root.set_focus(None::<&gtk::Widget>);
+        }
+    }
+    while let Some(c) = holder.first_child() {
+        holder.remove(&c);
+        crate::ui::release::removed(&c);
+    }
+}
+
 /// A vertical box for a screen body, with the usual bottom padding.
 pub fn column() -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 0);

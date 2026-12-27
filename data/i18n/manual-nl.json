@@ -1,4 +1,5 @@
 {
+"People can only sign up with a token when registration_requires_token is on in homeserver.yaml (with enable_registration).": "Mensen kunnen zich alleen met een token registreren wanneer registration_requires_token aan staat in homeserver.yaml (samen met enable_registration).",
 "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
 "Background checks are on, so they can still reach your servers while SynapseCtrl is locked: your admin access tokens are then only encrypted with the keyring, as without the app lock. Turn off background checks in Notifications to keep them sealed with your PIN too. SynapseCtrl has no analytics or tracking.": "Controles op de achtergrond staan aan, dus die kunnen je servers ook bereiken terwijl SynapseCtrl vergrendeld is: je beheerderstokens zijn dan alleen versleuteld met de sleutelbos, zoals zonder app-vergrendeling. Zet controles op de achtergrond uit bij Meldingen om ze ook met je pincode te verzegelen. SynapseCtrl heeft geen analytics of tracking.",
 "Connecting to your ntfy server…": "Verbinden met je ntfy-server…",

@@ -1,4 +1,5 @@
 {
+"People can only sign up with a token when registration_requires_token is on in homeserver.yaml (with enable_registration).": "On ne peut s'inscrire avec un jeton que si registration_requires_token est activé dans homeserver.yaml (avec enable_registration).",
 "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
 "/.well-known/matrix/client is missing or wrong, so apps can't find your server from your user IDs": "/.well-known/matrix/client est absent ou incorrect : les apps ne trouvent pas votre serveur à partir de vos ID utilisateur",
 "/.well-known/matrix/client names a server, but that address doesn't answer like Synapse": "/.well-known/matrix/client indique un serveur, mais cette adresse ne répond pas comme Synapse",

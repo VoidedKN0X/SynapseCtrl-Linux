@@ -60,10 +60,7 @@ pub fn open_with(win: &Window, user_id: &str, then: Option<&str>) {
 
 fn load(ctx: &Rc<Ctx>) {
     if ctx.info.borrow().is_none() {
-        while let Some(c) = ctx.holder.first_child() {
-            ctx.holder.remove(&c);
-            crate::ui::release::removed(&c);
-        }
+        widgets::take_out(&ctx.holder);
         ctx.holder.append(&widgets::loading());
     }
     let Some(c) = session::client() else { return };
@@ -74,10 +71,7 @@ fn load(ctx: &Rc<Ctx>) {
             Ok::<_, ApiError>(Info { user: user?, devices: devices.ok().map(|d| d.0), rooms: rooms.ok(), media: media.ok(), rate: rate.ok() })
         })
         .await;
-        while let Some(c) = ctx.holder.first_child() {
-            ctx.holder.remove(&c);
-            crate::ui::release::removed(&c);
-        }
+        widgets::take_out(&ctx.holder);
         match r {
             Ok(info) => {
                 let info = Rc::new(info);

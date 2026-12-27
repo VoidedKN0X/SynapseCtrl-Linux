@@ -171,7 +171,11 @@ fn content(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, list: &[Registratio
         cta.set_margin_top(8);
         body.append(&cta);
     }
-    let g = Group::new(Some(t("Registration tokens"))).with_footer(t("People can only sign up with a token when registration_requires_token is on in homeserver.yaml (with enable_registration). Tap a token to change or delete it."));
+    let g = Group::new(Some(t("Registration tokens"))).with_footer(if read_only {
+        t("People can only sign up with a token when registration_requires_token is on in homeserver.yaml (with enable_registration).")
+    } else {
+        t("People can only sign up with a token when registration_requires_token is on in homeserver.yaml (with enable_registration). Tap a token to change or delete it.")
+    });
     if valid.is_empty() {
         g.add(&widgets::row(t("No valid tokens"), None, Some("dialog-password-symbolic")));
     }

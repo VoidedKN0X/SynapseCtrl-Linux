@@ -54,10 +54,7 @@ pub fn open_with(win: &Window, room_id: &str, then: Option<&str>) {
 
 fn load(ctx: &Rc<Ctx>) {
     if !ctx.loaded.get() {
-        while let Some(c) = ctx.holder.first_child() {
-            ctx.holder.remove(&c);
-            crate::ui::release::removed(&c);
-        }
+        widgets::take_out(&ctx.holder);
         ctx.holder.append(&widgets::loading());
     }
     let Some(c) = session::client() else { return };
@@ -77,10 +74,7 @@ fn load(ctx: &Rc<Ctx>) {
             Ok::<_, ApiError>(Info { room: room?, members: members.ok(), state_types, block: block.ok(), loose_ends: loose.ok() })
         })
         .await;
-        while let Some(c) = ctx.holder.first_child() {
-            ctx.holder.remove(&c);
-            crate::ui::release::removed(&c);
-        }
+        widgets::take_out(&ctx.holder);
         match r {
             Ok(i) => {
                 ctx.loaded.set(true);

@@ -101,6 +101,8 @@ pub fn open(win: &Window, room_id: &str) {
     col.append(&list.root);
     let sc = widgets::scroll(&col);
     list.reload();
+    // (This also keeps the list's code while the page is there: its button only knows it weakly.)
+    crate::ui::pull::on_pull(&sc, move || list.reload());
     let (page, _) = widgets::page(t("Messages"), &sc);
     win.push(&page);
 }

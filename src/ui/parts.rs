@@ -227,7 +227,7 @@ pub fn avatar(mxc: Option<&str>, label: &str, size: i32) -> gtk::Widget {
         match r {
             // The network failed, which says nothing about the picture: try again next time.
             Err(_) => {}
-            Ok(bytes) => match bytes.and_then(|b| gtk::gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).ok()) {
+            Ok(bytes) => match bytes.filter(|b| crate::picsize::sent_opens(b)).and_then(|b| gtk::gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).ok()) {
                 Some(tex) => {
                     AVATARS.with(|a| a.borrow_mut().insert(uri.clone(), tex.clone()));
                     show(&tex);
