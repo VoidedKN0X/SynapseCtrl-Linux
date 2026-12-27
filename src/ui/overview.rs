@@ -90,6 +90,16 @@ fn fit_name(label: &gtk::Label, text: &str) {
             label.remove_css_class(c);
         }
     }
+    // These sizes fill the line at normal text size, so they don't grow with the text (the smallest, for
+    // names that take two lines, a little). And no hyphen where a name breaks: it would look like a part of it.
+    let scale = label.settings().gtk_xft_dpi() as f64 / (96.0 * 1024.0);
+    let most = if class == Some("len-xl") { 1.25 } else { 1.0 };
+    let a = gtk::pango::AttrList::new();
+    a.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
+    if scale > most {
+        a.insert(gtk::pango::AttrFloat::new_scale(most / scale));
+    }
+    label.set_attributes(Some(&a));
 }
 
 pub fn refresh(force: bool) {

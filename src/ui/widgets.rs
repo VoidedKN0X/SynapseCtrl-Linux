@@ -60,13 +60,16 @@ fn fit_title(hb: &adw::HeaderBar, tl: &gtk::Label) {
                 }
                 a
             };
-            let fits = [1.0, 0.9, 0.8].into_iter().find(|scale| {
+            let two_lines = |scale: f64, mode: gtk::pango::WrapMode| {
                 let l = tl.create_pango_layout(Some(tl.text().as_str()));
-                l.set_attributes(Some(&smaller(*scale)));
-                l.set_wrap(gtk::pango::WrapMode::WordChar);
+                l.set_attributes(Some(&smaller(scale)));
+                l.set_wrap(mode);
                 l.set_width(room * gtk::pango::SCALE);
-                l.line_count() <= 2
-            });
+                l.line_count() <= 2 && l.pixel_size().0 <= room
+            };
+            // (With its words whole if that's possible.)
+            let sizes = [1.0, 0.9, 0.8, 0.72];
+            let fits = [gtk::pango::WrapMode::Word, gtk::pango::WrapMode::WordChar].into_iter().find_map(|mode| sizes.into_iter().find(|s| two_lines(*s, mode)));
             tl.set_attributes(Some(&smaller(fits.unwrap_or(1.0))));
             tl.set_wrap(fits.is_some());
         }

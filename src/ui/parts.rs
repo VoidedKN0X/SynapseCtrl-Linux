@@ -798,7 +798,17 @@ pub fn ring_hero(value: &str, label: &str, fraction: f64, line: Option<&str>) ->
         v.add_css_class(if n > 8 { "smallest" } else { "smaller" });
     }
     inner.append(&v);
-    inner.append(&gtk::Label::builder().label(label).css_classes(["hero-ring-label"]).build());
+    let word = gtk::Label::builder().label(label).css_classes(["hero-ring-label"]).build();
+    inner.append(&word);
+    // The ring doesn't grow with the text: above 1.3 times, what stands inside would lie on it.
+    let scale = v.settings().gtk_xft_dpi() as f64 / (96.0 * 1024.0);
+    if scale > 1.3 {
+        for l in [&v, &word] {
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(1.3 / scale));
+            l.set_attributes(Some(&small));
+        }
+    }
     over.add_overlay(&inner);
     root.append(&over);
     if let Some(l) = line {
