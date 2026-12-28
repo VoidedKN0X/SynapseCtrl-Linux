@@ -404,6 +404,7 @@ fn job_progress(ctx: &Rc<Ctx>, job: Job) {
     b.append(&extra);
     b.append(&widgets::text(&if is_delete { f("Deletion {a0}", &[("a0", &id)]) } else { f("Purge ID: {a0}", &[("a0", &id)]) }, &["mono", "caption", "dim-label"]));
     let d = adw::AlertDialog::new(Some(if is_delete { t("Deleting the room…") } else { t("Purging…") }), None);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_extra_child(Some(&b));
     d.add_response("close", t("Close (keeps running)"));
     let alive = Rc::new(Cell::new(true));

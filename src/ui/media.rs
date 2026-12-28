@@ -276,6 +276,7 @@ fn quarantine_by_id(win: &Window, busy: &Busy, server_name: &str) {
     let e = gtk::Entry::builder().placeholder_text(format!("mxc://{server_name}/…")).build();
     b.append(&e);
     let d = adw::AlertDialog::new(Some(t("Quarantine by media ID")), Some(t("Paste an mxc:// address, or a media ID from your own server.")));
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_extra_child(Some(&b));
     d.add_responses(&[("cancel", t("Cancel")), ("lift", t("Lift quarantine")), ("ok", t("Quarantine"))]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Destructive);

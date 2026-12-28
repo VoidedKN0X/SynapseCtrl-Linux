@@ -349,6 +349,7 @@ pub fn run<T: Send + 'static>(win: &Window, busy: &Busy, success: Option<String>
 /// exactly. `extra` goes between the explanation and the field (options).
 pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, confirm_label: &str, extra: Option<gtk::Widget>, on: impl Fn() + 'static) -> adw::AlertDialog {
     let d = adw::AlertDialog::new(Some(title), Some(body));
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
     if let Some(x) = extra {
         b.append(&x);
@@ -385,6 +386,7 @@ fn typed_matches(typed: &str, expected: &str) -> bool {
 /// A dialog with a form (`content`) and a confirm button that `valid` enables. `on` runs on confirm.
 pub fn form_dialog(win: &Window, title: &str, body: Option<&str>, content: &impl IsA<gtk::Widget>, confirm_label: &str, destructive: bool) -> adw::AlertDialog {
     let d = adw::AlertDialog::new(Some(title), body);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_extra_child(Some(content));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
     d.set_response_appearance("ok", if destructive { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested });

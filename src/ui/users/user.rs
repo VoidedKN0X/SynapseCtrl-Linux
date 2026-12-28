@@ -502,6 +502,7 @@ fn redact_progress(ctx: &Rc<Ctx>, redact_id: &str) {
     b.append(&done);
     b.append(&widgets::text(&f("Redaction ID: {a0}", &[("a0", &redact_id)]), &["mono", "caption", "dim-label"]));
     let d = adw::AlertDialog::new(Some(t("Redacting…")), None);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_extra_child(Some(&b));
     d.add_response("close", t("Close (keeps running)"));
     d.set_can_close(true);
