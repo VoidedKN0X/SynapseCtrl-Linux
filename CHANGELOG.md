@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-28)
+
+In large text, long button texts in questions, such as "Reset password", take two lines instead of being cut off. The key your saved servers are encrypted with is now read back from the keyring before it is used, and is never written over one that is already there. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in SynapseCtrl. Tested on a PC with the phone's system and on a Fairphone 6, both with a stand-in server: resetting a password in large text in German, and the update from 1.0.18 with an app PIN, a change of the PIN and a restart. A real Synapse server was not tried.
+
 ## v1.0.18 (2026-12-27)
 
 "Load older" under the messages of a room did nothing; now it loads them. A page that can't load now says so with "Retry", instead of staying empty, and "Retry" loads the page you are on too. A token your server refuses isn't sent again by the background checks, and one notification says so. A saved token that can't be read is never sent as an empty one. If the app locks while you change your PIN or turn the lock off, that ends and nothing is changed behind it; when you leave Settings during the question for your finger, the reader is given back. At large text the bar at the bottom, titles, tags, server names and buttons fit the screen. After a change on the page of a user or a room it stays where you were, instead of jumping to the top. Tried on a PC with the phone's system, with made-up accounts and a stand-in server and fingerprint reader, in English, Dutch, German and French; on a Fairphone 6 with the same stand-ins: the update from 1.0.17 with PIN and finger, "Load older", pulling down to reload, a user's and a room's page, a refused token and signing in again, a page that can't load with "Retry", and the bar at the bottom at large text in Dutch; a real finger and real servers were not tried.
