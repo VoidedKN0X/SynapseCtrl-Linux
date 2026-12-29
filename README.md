@@ -152,10 +152,13 @@ all of it applies here too.
 
 ## Privacy
 
-SynapseCtrl only talks to the Synapse servers you add (and, if you turn on push, your own ntfy server). No
-analytics, no crash reports, no third parties. Tokens and passwords stay in the phone's keyring; the
-app lock can seal them with your PIN. **Run in the background** (Settings › Notifications) decides
-whether SynapseCtrl keeps running after you close it: off, nothing of SynapseCtrl runs or starts at login.
+SynapseCtrl only talks to the Synapse servers you add (and, if you turn on push, your own ntfy server).
+The health checks also ask your server's public addresses, on your server name and the hosts its
+`.well-known` files name, without your token, and send one 300 kB test request there that changes
+nothing. No analytics, no crash reports, no third parties. Tokens and passwords stay in the phone's
+keyring; the app lock can seal them with your PIN. **Run in the background** (Settings › Notifications)
+decides whether SynapseCtrl keeps running after you close it: off, nothing of SynapseCtrl runs or starts
+at login.
 
 ## Security
 

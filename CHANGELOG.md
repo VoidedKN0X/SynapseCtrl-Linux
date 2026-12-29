@@ -54,7 +54,7 @@ Forgot PIN? now removes your servers and logins before the app lock goes off, an
 
 ## v1.0.10 (2026-12-22)
 
-While the health checks wait for an answer, the Overview uses less than half the processor time it did, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.
+While the health checks wait for an answer, the Overview uses less processor time, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.
 
 ## v1.0.9 (2026-12-22)
 
