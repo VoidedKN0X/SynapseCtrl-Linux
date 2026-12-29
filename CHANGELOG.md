@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-29)
+
+The details of a message scroll when your finger starts on the text; before, that marked the text and the rest could not be reached. A click in the text no longer moves it. With a mouse you can still mark and copy. Scrolling by finger was tested on a PC with a simulated touch screen, not yet with a real finger on the phone.
+
 ## v1.0.20 (2026-12-29)
 
 A long text, such as a server notice, scrolls along while you type, so the line you are on stays in sight. In a low window (the phone on its side, with the keyboard open) the title, search and filters scroll along with the list, the search field stands at the top, and the field you type in comes back into sight when you turn the phone. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; a long notice, and the update from 1.0.19 with PIN unlock, a new PIN and a restart were also checked on a Fairphone 6. A real Synapse server was not tried.
