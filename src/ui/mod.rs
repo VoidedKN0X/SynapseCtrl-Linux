@@ -29,6 +29,8 @@ pub mod setup;
 pub mod users;
 pub mod util;
 pub mod widgets;
+pub mod touchtext;
+pub mod stays;
 pub mod window;
 pub mod you;
 

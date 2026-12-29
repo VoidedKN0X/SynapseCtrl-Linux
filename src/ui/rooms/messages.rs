@@ -54,6 +54,8 @@ fn show_event(win: &Window, e: &Value) {
     let ty = e.s("type").unwrap_or_else(|| t("Event").into());
     let l = gtk::Label::builder().label(&text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["json"]).build();
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(460).child(&l).build();
+    // A click in the text doesn't jump to its beginning.
+    crate::ui::stays::stays(&sc);
     let d = adw::AlertDialog::new(Some(&ty), None);
     d.set_extra_child(Some(&sc));
     d.add_responses(&[("copy", t("Copy")), ("done", t("Done"))]);
