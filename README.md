@@ -56,7 +56,7 @@ Everything SynapseCtrl for Android does, on a Linux phone:
 - **Notifications** from SynapseCtrl's own background checks every 15, 30, 60 or 120 minutes: new
   event reports, failing health checks, unreachable servers, new users and media over a limit
   (5 GB to 1 TB), with optional **push through ntfy** (see below). While background checks are on,
-  SynapseCtrl keeps running with its window closed and starts when you log in.
+  SynapseCtrl keeps running with its window closed and starts when you log in. With [NtfyCtrl](https://github.com/VoidedKN0X/NtfyCtrl-Linux) installed and switched on, SynapseCtrl doesn't keep running for this: NtfyCtrl's small service wakes it for each push or check.
 - **App shortcuts** (long-press the icon in the app grid): New invite, Users, Event reports.
 - **Safe by design**: read-only mode per server, enforced for every request; a confirmation for every
   change; the user ID, room ID or server name typed in before deactivating, redacting, purging,
@@ -70,16 +70,19 @@ Everything SynapseCtrl for Android does, on a Linux phone:
 - **Back up and restore settings** to a file (the Android app's format): the privacy switches and
   the notification choices, never servers, tokens, the PIN or certificates.
 - **Several servers**, and sign-in with an admin password or a pasted access token.
-- **Ctrl Tonal look**, as in SynapseCtrl 1.11 for Android: every screen built from deep tones of one
+- **Ctrl Tonal look**, as in SynapseCtrl for Android: every screen built from deep tones of one
   colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
   tone above the background with icons in small tiles, the Pulse ring with active users on the
   Overview, round top-bar buttons, and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under
   it; the selected tab on a soft accent pill with its name). Dark and light follow Phosh's dark-style setting
   or your choice (System, Light, Dark, Pure black). **Colour from wallpaper** (on by default) takes the
   tones from the phone's accent colour, otherwise from SynapseCtrl's teal; **Reduce transparency** makes
-  the tab bar solid. Switches tick through feedbackd. System fonts only (the phone's monospace font for
+  the tab bar solid. System fonts only (the phone's monospace font for
   IDs and numbers). A tablet layout, and English, Dutch, French and German following the phone's
   language.
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong
+  PIN. They follow the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has
+  no switch of its own for them.
 - **A hidden easter egg**: open the user @neo and the screen briefly turns into the Matrix.
 
 ### Push through ntfy
@@ -168,7 +171,7 @@ none), the Android share sheet for invites (the invite is shown with Copy, E-mai
 copied passwords as sensitive for keyboards, the Android battery-optimisation rows and the ntfy app's
 battery note (Linux has no per-app battery limits; SynapseCtrl keeps running in the background and
 starts at login while background checks are on), the notification permission prompt and notification
-channels, hiding notification text on the lock screen (that's Phosh's own setting), and the Android Keystore/StrongBox (tokens and keys live in the keyring instead). On
+channels, hiding notification text on the lock screen (that's Phosh's own setting), and the Android Keystore (tokens and keys live in the keyring instead). On
 Android the ntfy app receives pushes; here SynapseCtrl subscribes to your ntfy server itself.
 **Colour from wallpaper**: Phosh offers apps no wallpaper colours (Material You), so SynapseCtrl works
 its tones out from the accent colour chosen in the phone's settings (libadwaita's system accent) the
