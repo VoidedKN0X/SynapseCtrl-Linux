@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.23" date="2026-12-29">
+      <description>
+        <p>A long name or address without spaces, of a room, a user or a server, made some pages wider than the screen in normal or very large text. Such names now go on in the next line.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/tag/v1.0.23</url>
+    </release>
     <release version="1.0.22" date="2026-12-29">
       <description>
         <p>The app icon no longer has a black patch between its dots. Nothing else changed.</p>
@@ -164,7 +170,7 @@
     </release>
     <release version="1.0.10" date="2026-12-22">
       <description>
-        <p>While the health checks wait for an answer, the Overview uses less than half the processor time it did, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.</p>
+        <p>While the health checks wait for an answer, the Overview uses less processor time, and a check that gets no answer is given up after 8 seconds. Network errors are said in plain words.</p>
       </description>
       <url type="details">https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/tag/v1.0.10</url>
     </release>
