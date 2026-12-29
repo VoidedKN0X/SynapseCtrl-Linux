@@ -88,10 +88,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let filter = Rc::new(Cell::new(Filter::All));
     let order = Rc::new(Cell::new(RoomOrder::Name));
     let query = Rc::new(RefCell::new(String::new()));
-    outer.append(&parts::tab_title(t("Rooms"), &[]));
-    outer.append(&parts::connection_banner(win));
+    let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    head.append(&parts::tab_title(t("Rooms"), &[]));
     let search = parts::search_entry(t("Search name, alias or room ID"));
-    outer.append(&search);
+    head.append(&search);
     let list = {
         let (filter, order, query, w) = (filter.clone(), order.clone(), query.clone(), win.clone());
         Paged::new(
@@ -161,8 +161,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
         sort.set_margin_end(14);
         row.append(&sort);
     }
-    outer.append(&row);
+    head.append(&row);
+    crate::ui::room::only_with(win.widget(), &row);
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    col.append(&parts::connection_banner(win));
     col.append(&list.root);
     col.append(&parts::end_spacer());
     let sc = widgets::scroll(&col);
@@ -170,7 +172,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         let l = list.clone();
         crate::ui::pull::on_pull(&sc, move || l.reload());
     }
-    outer.append(&sc);
+    outer.append(&crate::ui::fold::Fold::new(&head, &sc));
     {
         let (query, list) = (query.clone(), list.clone());
         parts::debounce(&search, move |q| {

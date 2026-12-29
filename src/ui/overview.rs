@@ -253,15 +253,14 @@ pub fn tab(win: &Window) -> gtk::Widget {
     head.append(&status);
     head.append(&name_row);
     head.append(&version);
-    outer.append(&head);
-    outer.append(&parts::connection_banner(win));
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let col = widgets::column();
+    col.append(&parts::connection_banner(win));
     col.append(&body);
     col.append(&parts::end_spacer());
     let sc = widgets::scroll(&col);
     crate::ui::pull::on_pull(&sc, || refresh(true));
-    outer.append(&sc);
+    outer.append(&crate::ui::fold::Fold::new(&head, &sc));
 
     let fill = {
         let (win, body, status, name, version) = (win.clone(), body.clone(), status.clone(), name.clone(), version.clone());

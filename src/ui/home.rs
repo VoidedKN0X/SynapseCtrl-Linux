@@ -163,6 +163,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
     // (Large text: a wide tab made the window wider on every other tab too.)
     stack.set_hhomogeneous(false);
+    stack.set_vhomogeneous(false);
     let tabs: [(&'static str, &'static str, &'static str); 5] = [
         ("overview", t("Overview"), "view-grid-symbolic"),
         ("users", t("Users"), "system-users-symbolic"),
@@ -194,6 +195,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // Tablets and landscape: the tabs move to the header, the floating bar goes.
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar_blur, "visible", Some(&false.to_value()));

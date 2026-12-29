@@ -72,8 +72,6 @@ fn days(n: i64) -> String {
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    outer.append(&parts::tab_title(t("Media"), &[]));
-    outer.append(&parts::connection_banner(win));
     let stats_holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let w = win.clone();
     let loader = Loader::new(
@@ -86,6 +84,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     stats_holder.append(&loader.stack);
     let tools = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    col.append(&parts::connection_banner(win));
     col.append(&stats_holder);
     col.append(&tools);
     col.append(&parts::end_spacer());
@@ -94,7 +93,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         let l = loader.clone();
         crate::ui::pull::on_pull(&sc, move || l.reload());
     }
-    outer.append(&sc);
+    outer.append(&crate::ui::fold::Fold::new(&parts::tab_title(t("Media"), &[]), &sc));
     let fill_tools = {
         let (tools, w, l) = (tools.clone(), win.clone(), loader.clone());
         move || {

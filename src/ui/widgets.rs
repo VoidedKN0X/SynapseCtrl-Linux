@@ -396,6 +396,7 @@ pub fn empty(icon: &str, title: &str, body: Option<&str>) -> adw::StatusPage {
         s.set_description(Some(&glib::markup_escape_text(b)));
     }
     s.add_css_class("compact");
+    crate::ui::fold::whole(&s);
     s
 }
 

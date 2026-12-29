@@ -44,8 +44,8 @@ fn report_row(win: &Window, r: &EventReport) -> gtk::ListBoxRow {
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    outer.append(&parts::tab_title(t("Reports"), &[]));
-    outer.append(&parts::connection_banner(win));
+    let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    head.append(&parts::tab_title(t("Reports"), &[]));
     let stack = gtk::Stack::builder().vexpand(true).build();
     // Event reports, page by page.
     let events = {
@@ -61,6 +61,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         )
     };
     let ev_col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    ev_col.append(&parts::connection_banner(win));
     ev_col.append(&events.root);
     ev_col.append(&parts::end_spacer());
     let ev_sc = widgets::scroll(&ev_col);
@@ -102,12 +103,12 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let show = Rc::new(show);
     {
         let (view, show) = (view.clone(), show.clone());
-        outer.append(&widgets::chips(vec![(View::Events, t("Event reports").to_string()), (View::Users, t("User reports").into()), (View::Federation, t("Federation").into())], Some(View::Events), move |v| {
+        head.append(&widgets::chips(vec![(View::Events, t("Event reports").to_string()), (View::Users, t("User reports").into()), (View::Federation, t("Federation").into())], Some(View::Events), move |v| {
             view.set(v);
             show(v);
         }));
     }
-    outer.append(&stack);
+    outer.append(&crate::ui::fold::Fold::new(&head, &stack));
     {
         let (view, show) = (view.clone(), show.clone());
         session::watch_active(&outer, move || show(view.get()));
@@ -136,6 +137,7 @@ fn user_reports(win: &Window) -> gtk::Widget {
         },
         move |list: Vec<UserReport>| {
             let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            col.append(&parts::connection_banner(&w));
             if list.is_empty() {
                 col.append(&widgets::empty("system-search-symbolic", t("No user reports"), Some(t("Reports about a whole account, rather than one message, show up here."))));
             }
@@ -211,6 +213,9 @@ fn federation_list(win: &Window, in_tab: bool) -> gtk::Widget {
         },
         move |(list, total)| {
             let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            if in_tab {
+                col.append(&parts::connection_banner(&w));
+            }
             if list.is_empty() {
                 col.append(&widgets::empty("network-workgroup-symbolic", t("No other servers yet"), Some(t("Servers your server has talked to over federation show up here."))));
             } else {
