@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-29)
+
+A long text, such as a server notice, scrolls along while you type, so the line you are on stays in sight. In a low window (the phone on its side, with the keyboard open) the title, search and filters scroll along with the list, the search field stands at the top, and the field you type in comes back into sight when you turn the phone. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; a long notice, and the update from 1.0.19 with PIN unlock, a new PIN and a restart were also checked on a Fairphone 6. A real Synapse server was not tried.
+
 ## v1.0.19 (2026-12-28)
 
 In large text, long button texts in questions, such as "Reset password", take two lines instead of being cut off. The key your saved servers are encrypted with is now read back from the keyring before it is used, and is never written over one that is already there. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in SynapseCtrl. Tested on a PC with the phone's system and on a Fairphone 6, both with a stand-in server: resetting a password in large text in German, and the update from 1.0.18 with an app PIN, a change of the PIN and a restart. A real Synapse server was not tried.
