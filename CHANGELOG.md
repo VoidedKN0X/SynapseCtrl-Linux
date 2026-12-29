@@ -4,6 +4,10 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-29)
+
+The app icon no longer has a black patch between its dots. Nothing else changed.
+
 ## v1.0.21 (2026-12-29)
 
 The details of a message scroll when your finger starts on the text; before, that marked the text and the rest could not be reached. A click in the text no longer moves it. With a mouse you can still mark and copy. Scrolling by finger was tested on a PC with a simulated touch screen, not yet with a real finger on the phone.
