@@ -155,7 +155,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let create = parts::square_button("list-add-symbolic", t("Create user"), move || create::open(&w));
     create.set_visible(!session::read_only());
     let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    head.append(&parts::tab_title(t("Users"), &[invites.upcast(), create.clone().upcast()]));
+    let title = parts::tab_title(t("Users"), &[invites.upcast(), create.clone().upcast()]);
+    // (With the keyboard open on a phone on its side the search field stands at the top.)
+    crate::ui::room::only_with(win.widget(), &title);
+    head.append(&title);
     let search = parts::search_entry(t("Search name or user ID"));
     head.append(&search);
 

@@ -89,7 +89,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let order = Rc::new(Cell::new(RoomOrder::Name));
     let query = Rc::new(RefCell::new(String::new()));
     let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    head.append(&parts::tab_title(t("Rooms"), &[]));
+    let title = parts::tab_title(t("Rooms"), &[]);
+    // (With the keyboard open on a phone on its side the search field stands at the top.)
+    crate::ui::room::only_with(win.widget(), &title);
+    head.append(&title);
     let search = parts::search_entry(t("Search name, alias or room ID"));
     head.append(&search);
     let list = {
