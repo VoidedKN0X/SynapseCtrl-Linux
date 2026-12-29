@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod backup_whole;
 pub mod calm;
+pub mod inview;
 pub mod room;
 pub mod fit;
 pub mod fold;

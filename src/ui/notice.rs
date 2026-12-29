@@ -48,6 +48,7 @@ pub fn open(win: &Window, initial_user: &str) {
     let tv = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(10).bottom_margin(10).left_margin(12).right_margin(12).height_request(120).css_classes(["card"]).build();
     tv.set_margin_start(12);
     tv.set_margin_end(12);
+    widgets::follows_cursor(&tv);
     body.append(&tv);
     let preview = gtk::Box::new(gtk::Orientation::Vertical, 4);
     preview.add_css_class("ctrl-card");
