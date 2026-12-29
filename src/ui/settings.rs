@@ -82,7 +82,7 @@ fn content(win: &Window) -> gtk::Box {
     let footer = if lock_on && s.notify_polling {
         t("Background checks are on, so they can still reach your servers while SynapseCtrl is locked: your admin access tokens are then only encrypted with the keyring, as without the app lock. Turn off background checks in Notifications to keep them sealed with your PIN too. SynapseCtrl has no analytics or tracking.")
     } else {
-        t("SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers.")
+        t("SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers and, for the health checks, the public addresses they name. With push through ntfy on, it also connects to the ntfy server you chose.")
     };
     let g = Group::new(Some(t("Privacy and security"))).with_footer(footer);
     let w = win.clone();

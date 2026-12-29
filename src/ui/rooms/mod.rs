@@ -77,7 +77,9 @@ pub fn room_row(win: &Window, r: &AdminRoom) -> gtk::ListBoxRow {
         line.push(f("by {a0}", &[("a0", c)]));
     }
     line.push(f("{a0} state events", &[("a0", &r.state_events)]));
-    col.append(&gtk::Label::builder().label(line.join(" · ")).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+    // (Lines break between the facts, not inside "20 state events".)
+    let line: Vec<String> = line.iter().map(|x| if x.chars().count() <= 28 { x.replace(' ', "\u{a0}") } else { x.clone() }).collect();
+    col.append(&gtk::Label::builder().label(line.join(" · ")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
     b.append(&col);
     let (w, id) = (win.clone(), r.room_id.clone());
     parts::list_row(&b, Some(Rc::new(move || room::open(&w, &id))))

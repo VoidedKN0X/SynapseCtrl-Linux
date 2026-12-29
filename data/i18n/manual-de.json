@@ -67,5 +67,8 @@
 "{n} user may have got it: the server gave no answer.": "{n} Benutzer hat ihn vielleicht bekommen: Der Server hat nicht geantwortet.",
 "{n} users may have got it: the server gave no answer.": "{n} Benutzer haben ihn vielleicht bekommen: Der Server hat nicht geantwortet.",
 "{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} steht hier noch in der Liste, weil dieses Telefon die Änderung nicht speichern konnte, aber die Anmeldung auf dem Server ist beendet. Mach etwas Speicher frei und entferne ihn dann noch einmal.",
-"This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an."
+"This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
+"SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers and, for the health checks, the public addresses they name. With push through ntfy on, it also connects to the ntfy server you chose.": "SynapseCtrl hat keine Analysen und kein Tracking. Es spricht nur mit deinen eigenen Synapse-Servern und, für die Zustandsprüfungen, mit den öffentlichen Adressen, die sie nennen. Ist Push über ntfy an, verbindet sich die App auch mit dem ntfy-Server, den du gewählt hast.",
+"Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
+"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht."
 }

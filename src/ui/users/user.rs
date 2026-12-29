@@ -126,7 +126,7 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     head.append(&parts::avatar(u.avatar_url.as_deref(), &u.label(), 64));
     let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
     col.set_valign(gtk::Align::Center);
-    col.append(&gtk::Label::builder().label(u.label()).xalign(0.0).wrap(true).css_classes(["title-2"]).build());
+    col.append(&gtk::Label::builder().label(u.label()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build());
     col.append(&gtk::Label::builder().label(&u.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "dim-label"]).build());
     let tags = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(4).max_children_per_line(6).build();
     for tg in crate::ui::users::tags(u, true) {

@@ -365,7 +365,7 @@ fn media_row(win: &Window, busy: &Busy, m: &LocalMedia, list: Rc<std::cell::RefC
     if let Some(q) = &m.quarantined_by {
         lines.push(f("Quarantined by {a0}", &[("a0", q)]));
     }
-    col.append(&gtk::Label::builder().label(lines.join("\n")).xalign(0.0).wrap(true).css_classes(["caption", "dim-label"]).build());
+    col.append(&gtk::Label::builder().label(lines.join("\n")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["caption", "dim-label"]).build());
     b.append(&col);
     let (w, busy, m2) = (win.clone(), busy.clone(), m.clone());
     parts::list_row(&b, Some(Rc::new(move || media_sheet(&w, &busy, &m2, list.clone()))))

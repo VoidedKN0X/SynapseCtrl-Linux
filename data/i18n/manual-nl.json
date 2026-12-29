@@ -67,5 +67,8 @@
 "{n} user may have got it: the server gave no answer.": "{n} gebruiker kan het gekregen hebben: de server gaf geen antwoord.",
 "{n} users may have got it: the server gave no answer.": "{n} gebruikers kunnen het gekregen hebben: de server gaf geen antwoord.",
 "{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} staat hier nog in de lijst omdat deze telefoon de wijziging niet kon opslaan, maar de aanmelding op de server is beëindigd. Maak wat ruimte vrij en verwijder hem dan nog eens.",
-"This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan."
+"This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan.",
+"SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers and, for the health checks, the public addresses they name. With push through ntfy on, it also connects to the ntfy server you chose.": "SynapseCtrl heeft geen analytics of tracking. De app praat alleen met je eigen Synapse-servers en, voor de gezondheidscontroles, met de openbare adressen die ze opgeven. Staat push via ntfy aan, dan maakt de app ook verbinding met de ntfy-server die je koos.",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
 }

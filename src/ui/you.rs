@@ -47,6 +47,8 @@ fn content(win: &Window) -> gtk::Box {
     head.set_margin_bottom(16);
     let tile = gtk::Box::builder().css_classes(["avatar-hero"]).width_request(68).height_request(68).valign(gtk::Align::Center).build();
     tile.set_halign(gtk::Align::Start);
+    // (Its letter asks for the room inside the tile; the name stands beside it.)
+    tile.set_hexpand(false);
     match server.as_ref().and_then(|s| s.initial()) {
         Some(i) => tile.append(&gtk::Label::builder().label(i).hexpand(true).css_classes(["avatar-initial"]).build()),
         None => tile.append(&gtk::Image::builder().icon_name(if server.is_some() { "avatar-default-symbolic" } else { "network-server-symbolic" }).pixel_size(30).hexpand(true).build()),
@@ -55,7 +57,7 @@ fn content(win: &Window) -> gtk::Box {
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(server.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t("Not connected").into())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build());
+    texts.append(&gtk::Label::builder().label(server.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t("Not connected").into())).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build());
     match &server {
         Some(s) => {
             texts.append(&gtk::Label::builder().label(s.display_url()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build());
