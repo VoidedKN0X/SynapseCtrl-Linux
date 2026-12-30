@@ -4,6 +4,16 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-30)
+
+**Turning the app lock off:** a sign-in that was saved at that very moment could be saved in the locked form and be lost, so the app asked to sign in again. What is saved while the lock goes off now stays readable, and if the lock stays on after all, everything is locked up again. (Seen in ProxCtrl on a PC with the phone's system; SynapseCtrl worked the same way, but it wasn't seen there.)
+
+**Very large text:** the hints in empty fields get smaller letters instead of being cut off. Filters and choices such as "1 week" stay on one line and move sideways. Room, user and device IDs are no longer given a hyphen that isn't part of them where they go on to the next line.
+
+**French and German:** the tags for a public room and a deactivated user are in the singular in French, long German words break where they should, and German dates are written with their dot.
+
+Tested on a PC with the phone's system and a made-up Synapse server: every page, light and dark, in normal and in very large text, in English, German and French, upright and on its side, and with very long names; a sign-in saved while the app lock was being turned off, and with the lock staying on; the keyring shut, refused, and opened later, with and without a PIN, and with the newer keyring service oo7, new and moved over; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6, also with the made-up server: the update from 1.0.25 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: a real Synapse server, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.25 (2026-12-30)
 
 With the phone on its side, the page for your PIN goes back to its top after a wrong PIN, so you see "Wrong PIN" or how long to wait. Before, that text stayed out of sight when you had scrolled down to the lower digits. When the phone asks for the keyring's password while the app is locked, you can type your PIN meanwhile: the page says that it waits and opens by itself once you've answered. With very large text, a server's name, the numbers on the first page, headings and a room's address stay whole. Switching the background checks no longer makes the app stand still for up to 15 seconds while the keyring is shut (seen on a PC). Until there is a first answer, the overview says "Connecting…" and not "Offline". After you said no to the keyring's question, "Retry" asks it again. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.24 with a PIN, a wrong PIN refused, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: the lock page on its side at two text sizes with wrong PINs, the wait and the right PIN, the pages in very large text, a keyring that doesn't answer, a sign-in missing from the keyring, the PIN typed while the keyring's question is up, and switching the background checks with the keyring shut. Not tried: turning the phone itself, a real finger.
