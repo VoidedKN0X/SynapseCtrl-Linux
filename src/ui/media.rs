@@ -273,6 +273,7 @@ fn parse_media(text: &str, default_server: &str) -> Option<(String, String)> {
 fn quarantine_by_id(win: &Window, busy: &Busy, server_name: &str) {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let e = gtk::Entry::builder().placeholder_text(format!("mxc://{server_name}/…")).build();
+    crate::ui::hint::fits(&e);
     b.append(&e);
     let d = adw::AlertDialog::new(Some(t("Quarantine by media ID")), Some(t("Paste an mxc:// address, or a media ID from your own server.")));
     d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));

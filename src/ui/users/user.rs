@@ -127,7 +127,7 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
     col.set_valign(gtk::Align::Center);
     col.append(&gtk::Label::builder().label(u.label()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build());
-    col.append(&gtk::Label::builder().label(&u.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "dim-label"]).build());
+    col.append(&gtk::Label::builder().label(&u.name).attributes(&parts::no_hyphens()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "dim-label"]).build());
     let tags = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(4).max_children_per_line(6).build();
     for tg in crate::ui::users::tags(u, true) {
         tags.append(&tg);
@@ -603,7 +603,7 @@ fn threepids_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
                 let row = gtk::Box::new(if large { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, if large { 0 } else { 8 });
                 let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
                 col.set_hexpand(true);
-                col.append(&gtk::Label::builder().label(&tp.address).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono"]).build());
+                col.append(&gtk::Label::builder().label(&tp.address).attributes(&parts::no_hyphens()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono"]).build());
                 col.append(&gtk::Label::builder().label(match tp.medium.as_str() { "email" => t("E-mail"), "msisdn" => t("Phone"), m => m }).xalign(0.0).css_classes(["caption", "dim-label"]).build());
                 row.append(&col);
                 let rm = gtk::Button::builder().label(t("Remove")).css_classes(["flat", "error-text"]).valign(gtk::Align::Center).halign(if large { gtk::Align::Start } else { gtk::Align::Fill }).build();

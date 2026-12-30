@@ -145,11 +145,13 @@ fn form(win: &Window, existing: Option<Server>, first: bool) -> gtk::ScrolledWin
     let user = widgets::entry_row(t("Admin username"), existing.as_ref().map(|s| s.user_id.as_str()).unwrap_or(""));
     user.set_input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::LOWERCASE);
     let password = adw::PasswordEntryRow::builder().title(t("Password")).build();
+    crate::ui::hint::fits(&password);
     pw_group.add(&user);
     pw_group.add(&password);
     form_box.append(&pw_group.root);
     let tok_group = Group::new(None).with_footer(t("From an admin account. It will be logged out when you remove this server, so don't paste the token your chat app uses."));
     let token = adw::PasswordEntryRow::builder().title(t("Access token")).build();
+    crate::ui::hint::fits(&token);
     tok_group.add(&token);
     form_box.append(&tok_group.root);
 

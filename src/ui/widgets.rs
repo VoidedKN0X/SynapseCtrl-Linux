@@ -296,7 +296,9 @@ pub fn choice_row<T: Clone + PartialEq + 'static>(win: &Window, title: &str, ico
 
 /// A text entry row.
 pub fn entry_row(title: &str, text: &str) -> adw::EntryRow {
-    adw::EntryRow::builder().title(title).text(text).build()
+    let e = adw::EntryRow::builder().title(title).text(text).build();
+    crate::ui::hint::fits(&e);
+    e
 }
 
 // ---------------------------------------------------------------- dialogs
@@ -346,6 +348,10 @@ pub fn choose<T: Clone + PartialEq + 'static>(win: &Window, title: &str, body: O
 
 /// The buttons of a question show their whole text, on two lines when it's long in large text.
 pub fn whole_buttons(w: &gtk::Widget) {
+    // (A row of chips scrolls sideways: a chip keeps its one line.)
+    if w.has_css_class("filter-chips") {
+        return;
+    }
     if let Some(l) = w.downcast_ref::<gtk::Button>().and_then(|b| b.child()).and_downcast::<gtk::Label>() {
         l.set_ellipsize(gtk::pango::EllipsizeMode::None);
         l.set_wrap(true);

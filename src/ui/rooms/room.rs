@@ -120,7 +120,7 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
     col.set_valign(gtk::Align::Center);
     col.append(&gtk::Label::builder().label(r.label()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build());
-    col.append(&gtk::Label::builder().label(&r.room_id).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "dim-label"]).build());
+    col.append(&gtk::Label::builder().label(&r.room_id).attributes(&parts::no_hyphens()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "dim-label"]).build());
     if let Some(tp) = &r.topic {
         col.append(&gtk::Label::builder().label(tp).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
     }

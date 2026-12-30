@@ -46,6 +46,13 @@ pub fn tab_title(text: &str, buttons: &[gtk::Widget]) -> gtk::Box {
     b
 }
 
+/// For a label with an ID or an address: broken over two lines, no hyphen that isn't in it.
+pub fn no_hyphens() -> gtk::pango::AttrList {
+    let a = gtk::pango::AttrList::new();
+    a.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
+    a
+}
+
 /// A muted mono line with a count ("12 users").
 pub fn count_line(text: &str) -> gtk::Label {
     gtk::Label::builder().label(text).xalign(0.0).wrap(true).css_classes(["count-line"]).build()
@@ -81,7 +88,9 @@ pub fn stat_tile(label: &str, value: &str, sub: Option<&str>) -> gtk::Box {
 
 /// A search field under the tab title.
 pub fn search_entry(placeholder: &str) -> gtk::SearchEntry {
-    gtk::SearchEntry::builder().placeholder_text(placeholder).css_classes(["search-entry"]).build()
+    let e = gtk::SearchEntry::builder().placeholder_text(placeholder).css_classes(["search-entry"]).build();
+    crate::ui::hint::fits(&e);
+    e
 }
 
 /// A row in a flat list (users, rooms, events): a top divider and padding, tappable when `on` is given.
@@ -221,13 +230,18 @@ pub fn avatar(mxc: Option<&str>, label: &str, size: i32) -> gtk::Widget {
         static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(6);
         let r = rt::run(async move {
             let _turn = GATE.acquire().await;
-            c.bytes(&["thumbnail", &s2, &m2], &q, 512_000).await
+            let bytes = c.bytes(&["thumbnail", &s2, &m2], &q, 512_000).await?;
+            // (Opened here as well, so that a long list never waits for a picture.)
+            Ok::<_, ApiError>(tokio::task::spawn_blocking(move || {
+                let b = bytes.filter(|b| crate::picsize::sent_opens(b))?;
+                gtk::gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).ok()
+            }).await.ok().flatten())
         })
         .await;
         match r {
             // The network failed, which says nothing about the picture: try again next time.
             Err(_) => {}
-            Ok(bytes) => match bytes.filter(|b| crate::picsize::sent_opens(b)).and_then(|b| gtk::gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).ok()) {
+            Ok(tex) => match tex {
                 Some(tex) => {
                     AVATARS.with(|a| a.borrow_mut().insert(uri.clone(), tex.clone()));
                     show(&tex);
@@ -410,7 +424,7 @@ pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, conf
         b.append(&x);
     }
     b.append(&gtk::Label::builder().label(t("This can't be undone. Type this to confirm:")).xalign(0.0).wrap(true).css_classes(["caption"]).build());
-    b.append(&gtk::Label::builder().label(expected).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "accent-text"]).build());
+    b.append(&gtk::Label::builder().label(expected).attributes(&no_hyphens()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["mono", "accent-text"]).build());
     let entry = gtk::Entry::new();
     entry.set_input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::LOWERCASE);
     b.append(&entry);

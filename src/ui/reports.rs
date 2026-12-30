@@ -339,7 +339,7 @@ fn report_view(win: &Window, busy: &Busy, r: &EventReport) -> gtk::Widget {
     if let Some(c) = &content {
         card.append(&gtk::Label::builder().label(parts::pretty(c)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["json"]).build());
     }
-    card.append(&gtk::Label::builder().label(&r.event_id).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["json"]).build());
+    card.append(&gtk::Label::builder().label(&r.event_id).attributes(&parts::no_hyphens()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).css_classes(["json"]).build());
     body.append(&card);
 
     if !read_only {

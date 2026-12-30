@@ -67,7 +67,7 @@ pub fn room_row(win: &Window, r: &AdminRoom) -> gtk::ListBoxRow {
     if tags.first_child().is_some() {
         col.append(&tags);
     }
-    col.append(&gtk::Label::builder().label(r.canonical_alias.clone().unwrap_or_else(|| r.room_id.clone())).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", "dim-label"]).build());
+    col.append(&gtk::Label::builder().label(r.canonical_alias.clone().unwrap_or_else(|| r.room_id.clone())).attributes(&parts::no_hyphens()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", "dim-label"]).build());
     let mut line = vec![];
     if let Some(size) = r.db_size {
         line.push(f("about {a0} in the database", &[("a0", &crate::fmt::bytes(size))]));

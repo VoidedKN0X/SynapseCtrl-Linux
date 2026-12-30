@@ -28,6 +28,7 @@ pub mod settings;
 pub mod setup;
 pub mod users;
 pub mod util;
+pub mod hint;
 pub mod widgets;
 pub mod touchtext;
 pub mod stays;

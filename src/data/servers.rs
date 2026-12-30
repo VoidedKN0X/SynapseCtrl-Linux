@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 
 use serde::{Deserialize, Serialize};
 
@@ -211,6 +212,30 @@ pub fn seal_policy() -> bool {
     lock::enabled() && !prefs::read().notify_polling
 }
 
+/// The app lock is being turned off: nothing may be sealed with it any more, as its key goes in a moment.
+static LEAVING: AtomicBool = AtomicBool::new(false);
+
+/// [LEAVING] for as long as this lives.
+struct Leaving;
+
+impl Leaving {
+    fn new() -> Leaving {
+        LEAVING.store(true, SeqCst);
+        Leaving
+    }
+}
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        LEAVING.store(false, SeqCst);
+    }
+}
+
+/// Whether secrets written now are sealed. Asked under [FILE_LOCK], or it can be out of date when they are written.
+fn seal_now() -> bool {
+    !LEAVING.load(SeqCst) && seal_policy()
+}
+
 fn enc(plain: &str, seal: bool) -> anyhow::Result<String> {
     if plain.is_empty() {
         return Ok(String::new());
@@ -332,7 +357,7 @@ pub fn add(mut server: Server, secrets: &Secrets) -> anyhow::Result<Server> {
     {
         let _g = FILE_LOCK.lock();
         let mut f = read_file();
-        let seal = seal_policy();
+        let seal = seal_now();
         if seal && !lock::is_open() {
             return Err(Locked.into());
         }
@@ -399,12 +424,20 @@ pub fn remove(id: &str) -> anyhow::Result<()> {
 /// Stores every token again, sealed with the app lock or not, as [seal_policy] says. Only while
 /// unlocked (or nothing is sealed), so every token can be read first.
 pub fn reseal_all() -> anyhow::Result<()> {
-    reseal(seal_policy)
+    reseal(seal_now)
 }
 
-/// Like [reseal_all] but never sealing (turning the lock off).
-pub fn unseal_all() -> anyhow::Result<()> {
-    reseal(|| false)
+/// Turns the app lock off with `off` (true: it is off), after storing every secret without it. Whoever writes a secret
+/// meanwhile, on any thread, does it without the lock too. Still on: they are sealed again, as before.
+pub fn without_lock(off: impl FnOnce() -> bool) -> anyhow::Result<bool> {
+    let leaving = Leaving::new();
+    reseal(|| false)?;
+    let off = off();
+    drop(leaving);
+    if !off {
+        let _ = reseal_all();
+    }
+    Ok(off)
 }
 
 /// `seal`: asked once it is this one's turn, so the last change of the settings counts.
@@ -454,6 +487,58 @@ pub fn remove_all() {
 #[cfg(test)]
 mod tests {
     use super::address::{Problem, is_private_host, parse};
+
+    /// Turning the lock off: whoever writes a login meanwhile leaves none behind that only the lock's key can open.
+    #[test]
+    fn a_login_saved_while_the_lock_goes_off_stays_readable() {
+        use super::*;
+        let _one = lock::ONE.lock().unwrap_or_else(|e| e.into_inner());
+        keys::remember(keys::CREDENTIALS, [3; 32]);
+        prefs::update(|p| p.notify_polling = false);
+        let save = |token: &str| add(Server { id: "1".into(), url: "https://chat.example.org".into(), ..Default::default() }, &Secrets { token: token.into() });
+        let sealed = || read_file().tokens.values().filter(|e| lock::is_sealed(&keys::decrypt_secret(e))).count();
+        let saved = || dec(&read_file().tokens["1"]);
+        lock::on_with([5; 32]);
+        save("first").unwrap();
+        assert_eq!(sealed(), 1);
+
+        // It stays on: sealed again, with what came meanwhile.
+        let r = without_lock(|| {
+            assert_eq!(sealed(), 0);
+            save("second").unwrap();
+            reseal_all().unwrap();
+            // Only what is written goes by it: a locked app doesn't use the logins meanwhile.
+            assert!(sealed() == 0 && seal_policy());
+            false
+        });
+        assert!(!r.unwrap() && sealed() == 1 && saved() == "second");
+
+        // It breaks off: the next change of the settings (or unlock) seals them.
+        let _ = std::panic::catch_unwind(|| without_lock(|| panic!("a test's own")));
+        assert!(sealed() == 0 && seal_now());
+        reseal_all().unwrap();
+        assert_eq!(sealed(), 1);
+
+        // It goes off, while another thread saves one login after the other.
+        let stop = AtomicBool::new(false);
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                while !stop.load(SeqCst) {
+                    let _ = save("third");
+                }
+            });
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            let r = without_lock(|| {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                lock::off_now()
+            });
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            stop.store(true, SeqCst);
+            assert!(r.unwrap());
+        });
+        assert!(sealed() == 0 && saved() == "third");
+        remove("1").unwrap();
+    }
 
     #[test]
     fn addresses() {
