@@ -4,6 +4,14 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-30)
+
+**Fixed: damaged JPEG XL pictures no longer keep the phone busy.** SynapseCtrl doesn't open JPEG XL pictures and drawings (SVG) of users and rooms any more: a damaged one could make the system's picture reader run without end. The initial stands there instead. JPEG, PNG and WebP pictures show as before.
+
+**"E-mail et téléphone"**, the sheet with a user's addresses, fits the phone in very large text, also in French, where it was wider than the screen; the buttons stand under each other there.
+
+Tested on a PC with the phone's system and a made-up server: damaged JPEG XL files as users' pictures; that sheet and 16 pages in German and French in very large text and with long names; the PIN page with a keyboard, upright and on its side, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6, with the same made-up server: the update from 1.0.23 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: a real Synapse server, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.23 (2026-12-30)
 
 **Fixed: long names stay on the screen.** A long name or address without spaces, of a room, a user or a server, made some pages wider than the screen in normal or very large text. Such names now go on in the next line.

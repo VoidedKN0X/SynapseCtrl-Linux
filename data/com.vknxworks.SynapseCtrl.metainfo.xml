@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.24" date="2026-12-30">
+      <description>
+        <p>SynapseCtrl doesn't open JPEG XL pictures and drawings (SVG) of users and rooms any more: a damaged one could make the system's picture reader run without end. The initial stands there instead. JPEG, PNG and WebP pictures show as before.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SynapseCtrl-Linux/releases/tag/v1.0.24</url>
+    </release>
     <release version="1.0.23" date="2026-12-29">
       <description>
         <p>A long name or address without spaces, of a room, a user or a server, made some pages wider than the screen in normal or very large text. Such names now go on in the next line.</p>
