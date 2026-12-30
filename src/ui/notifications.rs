@@ -18,7 +18,10 @@ fn update(change: impl FnOnce(&mut prefs::Prefs)) {
     let after = prefs::update(change).notify_polling;
     // Background checks on or off changes how the tokens are sealed with the app lock.
     if before != after {
-        let _ = servers::reseal_all();
+        // (Not here on the window's thread: with a shut keyring it would stand still for up to 15 s.)
+        std::thread::spawn(|| {
+            let _ = servers::reseal_all();
+        });
     }
     notify::apply();
 }

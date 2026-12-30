@@ -269,8 +269,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
             let conn = session::connection();
             let st = server.as_ref().map(|s| state(&s.id)).unwrap_or_default();
             let online = conn.status.is_some() && conn.error.is_none();
-            status.set_label(&f("Synapse · {a0}", &[("a0", &if online { t("Online") } else { t("Offline") })]));
-            if online { status.remove_css_class("offline") } else { status.add_css_class("offline") }
+            // (No answer and no error yet, as long as the keyring's question is up: not offline.)
+            let asked = conn.error.is_none();
+            status.set_label(&f("Synapse · {a0}", &[("a0", &if online { t("Online") } else if asked { t("Connecting…") } else { t("Offline") })]));
+            if online || asked { status.remove_css_class("offline") } else { status.add_css_class("offline") }
             let shown = server.as_ref().map(|s| s.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| t("Overview").into());
             // For checking on a device: SYNAPSECTRL_NAME=<text> shows that as the server's name.
             let shown = crate::hook!("SYNAPSECTRL_NAME").unwrap_or(shown);
