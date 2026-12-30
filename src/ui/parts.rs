@@ -287,7 +287,11 @@ pub fn connection_banner(win: &Window) -> gtk::Box {
                 buttons.append(&btn);
             }
             let retry = banner_button(t("Retry"));
-            retry.connect_clicked(|_| session::refresh_status());
+            retry.connect_clicked(|_| {
+                // (Perhaps only the keyring is silent: it may show its password question again.)
+                crate::data::guard::ask_again();
+                session::refresh_status();
+            });
             buttons.append(&retry);
             b.append(&buttons);
             holder.append(&b);
