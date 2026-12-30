@@ -268,6 +268,10 @@ impl Synapse {
     }
 
     fn token(&self) -> String {
+        crate::rt::aside(|| self.read_token())
+    }
+
+    fn read_token(&self) -> String {
         let mut g = self.0.secrets.lock().expect("secrets");
         if g.is_none() && !self.0.server.id.is_empty() {
             let s = servers::secrets(&self.0.server.id);
