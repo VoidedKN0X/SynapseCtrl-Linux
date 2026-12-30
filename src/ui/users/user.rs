@@ -572,6 +572,11 @@ fn threepids_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
     email_b.set_active(true);
     kinds.append(&email_b);
     kinds.append(&phone_b);
+    // Large text: the two under each other, and "Remove" under its address, or the sheet is wider than the phone.
+    let large = gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() as f64 / 98304.0 > 1.35);
+    if large {
+        kinds.set_orientation(gtk::Orientation::Vertical);
+    }
     b.append(&kinds);
     let (fbox, entry) = parts::field(t("E-mail address"), "");
     entry.set_input_purpose(gtk::InputPurpose::Email);
@@ -595,13 +600,13 @@ fn threepids_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
                 items.append(&widgets::text(t("None"), &["dim-label"]));
             }
             for (i, tp) in list.borrow().iter().enumerate() {
-                let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                let row = gtk::Box::new(if large { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, if large { 0 } else { 8 });
                 let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
                 col.set_hexpand(true);
                 col.append(&gtk::Label::builder().label(&tp.address).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono"]).build());
                 col.append(&gtk::Label::builder().label(match tp.medium.as_str() { "email" => t("E-mail"), "msisdn" => t("Phone"), m => m }).xalign(0.0).css_classes(["caption", "dim-label"]).build());
                 row.append(&col);
-                let rm = gtk::Button::builder().label(t("Remove")).css_classes(["flat", "error-text"]).valign(gtk::Align::Center).build();
+                let rm = gtk::Button::builder().label(t("Remove")).css_classes(["flat", "error-text"]).valign(gtk::Align::Center).halign(if large { gtk::Align::Start } else { gtk::Align::Fill }).build();
                 let (list, refresh) = (list.clone(), refresh.clone());
                 rm.connect_clicked(move |_| {
                     list.borrow_mut().remove(i);
