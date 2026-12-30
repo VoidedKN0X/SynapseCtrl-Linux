@@ -57,7 +57,10 @@ fn content(win: &Window) -> gtk::Box {
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
-    texts.append(&gtk::Label::builder().label(server.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t("Not connected").into())).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build());
+    let name = gtk::Label::builder().label(server.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t("Not connected").into())).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build();
+    // (Beside the tile a name of one word gets smaller letters in large text: "example.org" broke in two.)
+    crate::ui::fit::when_sized(&name, |l, width| widgets::word_fits(l, width - 20 - 68 - 16 - 20));
+    texts.append(&name);
     match &server {
         Some(s) => {
             texts.append(&gtk::Label::builder().label(s.display_url()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build());

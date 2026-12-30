@@ -160,6 +160,10 @@ impl Group {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let title_l = label(title.unwrap_or(""));
         title_l.add_css_class("group-title");
+        // (It has the whole width: a long one goes on in a second line in large text.)
+        title_l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        title_l.set_wrap(true);
+        title_l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         title_l.set_visible(title.is_some());
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
         list.add_css_class("group-body");
@@ -208,7 +212,7 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
     if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
         r.set_subtitle(&glib::markup_escape_text(s));
     }
-    r.set_subtitle_lines(4);
+    r.set_subtitle_lines(8);
     prefix_icon(&r, icon);
     r
 }
@@ -707,4 +711,22 @@ fn line_in_sight(v: &gtk::TextView, page: &gtk::ScrolledWindow) {
         return;
     };
     a.set_value(a.value() + by);
+}
+
+/// Smaller letters when the widest word of `l` is wider than `room`.
+pub fn word_fits(l: &gtk::Label, room: i32) {
+    l.set_attributes(None);
+    l.set_wrap_mode(gtk::pango::WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room || room <= 0 {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
 }

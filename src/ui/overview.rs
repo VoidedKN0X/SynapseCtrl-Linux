@@ -307,6 +307,16 @@ pub fn tab(win: &Window) -> gtk::Widget {
                     let media_sub = s.media.map(|m| if m.partial { f("{a0}+ files (biggest users)", &[("a0", &fmt::count(m.count))]) } else { f("{a0} files", &[("a0", &fmt::count(m.count))]) });
                     stats.append(&parts::stat_tile(t("Local media"), &s.media.map(|m| fmt::bytes(m.bytes)).unwrap_or_else(|| "—".into()), media_sub.as_deref()));
                     stats.append(&parts::stat_tile(t("Reports"), &s.reports_total.map(fmt::count).unwrap_or_else(|| "—".into()), Some(t("Event reports"))));
+                    // (A third of the screen is less than "Ereignismeldungen" needs.)
+                    if stats.orientation() == gtk::Orientation::Horizontal {
+                        let mut tile = stats.first_child();
+                        while let Some(b) = tile {
+                            if let Some(l) = b.last_child().and_downcast::<gtk::Label>() {
+                                crate::ui::fit::when_sized(&l, |l, width| widgets::word_fits(l, (width.min(760) - 2 * 20 - 2 * 10) / 3 - 2 * 14));
+                            }
+                            tile = b.next_sibling();
+                        }
+                    }
                     body.append(&stats);
                     let attention = Attention::of(s, prefs::load().media_threshold_bytes());
                     if !attention.is_empty() {
