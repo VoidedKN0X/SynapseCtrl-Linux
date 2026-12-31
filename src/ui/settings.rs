@@ -318,6 +318,8 @@ fn backup_group(win: &Window) -> gtk::Box {
                     }
                 });
                 crate::notify::apply();
+                // The page behind still shows the choices from before.
+                w3.nav().visible_page().map(|p| p.emit_by_name::<()>("showing", &[]));
                 if saved {
                     w3.toast(t("Settings restored"));
                 }
