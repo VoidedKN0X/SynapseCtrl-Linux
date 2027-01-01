@@ -4,6 +4,18 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2027-01-01)
+
+**Only one connection for push notifications.** When you turn push off or enter another ntfy address, the connection to the old address is closed at once. Before, it could stay open until SynapseCtrl was ended.
+
+**Easier to compare a certificate.** The fingerprint of a server's own certificate is shown in groups of four pairs, and a line no longer ends in the middle of one.
+
+**A number that can't be used is marked.** The days for "Purge old history" and the number of sign-ups of a registration token are shown in red when they can't be used, and the button stays off. Before, the window closed and nothing was purged.
+
+**Settings saved for the first time are always kept.** Rarely, a file that was read at the very moment it was first saved counted as unreadable until the next start. That was found in a test, never seen in the app.
+
+Seen on a PC with the phone's system: push turned off and on again, and another address entered, with a made-up ntfy server that logs its connections; a wrong and a right number of days for Purge, and a wrong number of sign-ups; 15 pages in German and French on a screen of 360 points, also with larger text; starting with the app lock's file cut short, missing and damaged: SynapseCtrl stayed locked; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: push.
+
 ## v1.0.28 (2026-12-31)
 
 **Fixed:** **The settings page shows what was read from a file.** After "Restore settings from a file" it went on showing the choices from before until you left it; now it shows the new ones at once and stays where you were. In large text, a page that was open while the phone was on its side fits the screen again afterwards. After a window to save a file, the app could now and then close by itself; that is fixed. Tested on a PC with the phone's system and made-up data: settings saved to a file, every choice changed and the file read back, with the page compared before and after and after a restart; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.27 with a PIN, a wrong and the right PIN. Not tried: a real server.
