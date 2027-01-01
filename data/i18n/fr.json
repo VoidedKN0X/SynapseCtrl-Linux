@@ -46,7 +46,7 @@
 "Also erase (GDPR)": "Effacer aussi (RGPD)",
 "Also messages from this server's users": "Aussi les messages des utilisateurs de ce serveur",
 "Also removes their display name, avatar and profile, and marks them erased: their messages stay visible to people who were in the room, but are hidden from anyone who joins later.": "Supprime aussi son nom affiché, son avatar et son profil, et le marque comme effacé : ses messages restent visibles pour les personnes qui étaient dans le salon, mais sont masqués pour quiconque rejoint plus tard.",
-"An override replaces the server's message rate limit for this user only. Both values at 0 turns rate limiting off for them, for bots and bridges.": "Une dérogation remplace la limite de débit des messages du serveur pour cet utilisateur uniquement. Les deux valeurs à 0 désactivent la limite pour lui, pour les bots et les ponts.",
+"An override replaces the server's message rate limit for this user only. 0 messages per second turns every limit off for them, for bots and bridges.": "Une dérogation remplace la limite de débit des messages du serveur pour cet utilisateur uniquement. 0 message par seconde désactive toutes les limites pour lui, pour les bots et les ponts.",
 "Any size": "Toute taille",
 "App lock": "Verrouillage de l'app",
 "Appearance": "Apparence",
@@ -229,7 +229,7 @@
 "Hide in recent apps: on": "Masquer dans les apps récentes : activé",
 "Hide in screenshots: on": "Masquer dans les captures d'écran : activé",
 "History visible to: {a0}": "Historique visible par : {a0}",
-"How many actions per second this user may do, and how many in a burst before the limit applies. 0 and 0 means no limit.": "Combien d'actions par seconde cet utilisateur peut faire, et combien en rafale avant que la limite s'applique. 0 et 0 signifie aucune limite.",
+"How many actions per second this user may do, and how many in a burst before the limit applies. 0 per second means no limit at all.": "Combien d'actions par seconde cet utilisateur peut faire, et combien en rafale avant que la limite s'applique. 0 par seconde signifie aucune limite du tout.",
 "How many sign-ups": "Nombre d'inscriptions",
 "In room": "Dans le salon",
 "In {a0}": "Dans {a0}",
@@ -777,5 +777,14 @@
 "{n} user may have got it: the server gave no answer.": "{n} utilisateur l'a peut-être reçu : le serveur n'a pas répondu.",
 "{n} users may have got it: the server gave no answer.": "{n} utilisateurs l'ont peut-être reçu : le serveur n'a pas répondu.",
 "{a0} is still listed here because this phone couldn't save the change, but its login has ended on the server. Free some space, then remove it again.": "{a0} figure toujours dans la liste, car ce téléphone n'a pas pu enregistrer la modification, mais sa session sur le serveur est terminée. Libérez de l'espace, puis supprimez-le de nouveau.",
-"This sign-in can't be read any more. Sign in again.": "Cette connexion ne peut plus être lue. Reconnectez-vous."
+"This sign-in can't be read any more. Sign in again.": "Cette connexion ne peut plus être lue. Reconnectez-vous.",
+"The server's own limit applies to this user now. It stays that way unless you fill in both fields.": "La limite propre au serveur s'applique à cet utilisateur pour le moment. Rien ne change tant que vous ne remplissez pas les deux champs.",
+"Fill in both fields.": "Remplissez les deux champs.",
+"With a burst of 0 this user couldn't send anything.": "Avec une rafale de 0, cet utilisateur ne pourrait rien envoyer.",
+"Only whole numbers, 0 or more.": "Seulement des nombres entiers, 0 ou plus.",
+"No rate limit for {a0}?": "Pas de limite de débit pour {a0} ?",
+"Synapse then applies none of its limits to this user: they can send as much and as fast as they want. Meant for bots and bridges.": "Synapse n'applique alors aucune de ses limites à cet utilisateur : il peut envoyer autant et aussi vite qu'il veut. Prévu pour les bots et les ponts.",
+"No limit": "Aucune limite",
+"No user can have this name. Write it like alex or @alex:example.org, without spaces.": "Aucun utilisateur ne peut porter ce nom. Écrivez-le comme alex ou @alex:example.org, sans espaces.",
+"Only users of {a0} can get a notice.": "Seuls les utilisateurs de {a0} peuvent recevoir un avis."
 }

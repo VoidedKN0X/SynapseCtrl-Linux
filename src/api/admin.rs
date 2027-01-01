@@ -109,6 +109,26 @@ pub fn full_user_id(typed: &str, server_name: &str) -> String {
     }
 }
 
+/// Why an ID can't be one of this server's users.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NotAUser {
+    /// No user can have this name.
+    Name,
+    /// A user of another server.
+    Server,
+}
+
+/// The same as [full_user_id], if this server can have such a user. Old accounts may have names that
+/// can't be made any more: every printable ASCII character but ":" (Matrix spec, historical user IDs).
+pub fn local_user_id(typed: &str, server_name: &str) -> Result<String, NotAUser> {
+    let id = full_user_id(typed, server_name);
+    let (name, server) = id.trim_start_matches('@').split_once(':').ok_or(NotAUser::Name)?;
+    if name.is_empty() || id.len() > 255 || id.starts_with("@@") || !name.chars().all(|c| c.is_ascii_graphic()) {
+        return Err(NotAUser::Name);
+    }
+    if server != server_name { Err(NotAUser::Server) } else { Ok(id) }
+}
+
 pub struct UserList {
     pub users: Vec<AdminUser>,
     pub next_token: Option<String>,
@@ -152,6 +172,45 @@ pub struct RateLimit {
 impl RateLimit {
     pub fn is_set(&self) -> bool {
         self.messages_per_second.is_some() || self.burst_count.is_some()
+    }
+    /// 0 messages per second: Synapse applies none of its limits to the user, whatever the burst is.
+    pub fn is_off(&self) -> bool {
+        self.messages_per_second == Some(0)
+    }
+}
+
+/// What the two fields of the rate limit window mean, next to what the server has now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LimitEdit {
+    /// The same as on the server: nothing to send.
+    Unchanged,
+    /// Only one of the two: Synapse takes a missing one for 0.
+    Half,
+    /// A burst of 0 with a limit: Synapse would refuse everything the user sends.
+    Blocks,
+    /// Not a whole number of 0 or more: (messages right, burst right).
+    Wrong(bool, bool),
+    /// 0 per second: no limit at all. To be asked first.
+    Off,
+    Set(i64, i64),
+}
+
+pub fn limit_edit(now: &RateLimit, per_second: &str, burst: &str) -> LimitEdit {
+    let number = |s: &str| {
+        let s = s.trim();
+        if s.is_empty() { Ok(None) } else { s.parse::<i64>().ok().filter(|n| *n >= 0).map(Some).ok_or(()) }
+    };
+    let (m, b) = match (number(per_second), number(burst)) {
+        (Ok(m), Ok(b)) => (m, b),
+        (m, b) => return LimitEdit::Wrong(m.is_ok(), b.is_ok()),
+    };
+    match (m, b) {
+        _ if (m, b) == (now.messages_per_second, now.burst_count) => LimitEdit::Unchanged,
+        (Some(0), _) if now.is_off() => LimitEdit::Unchanged,
+        (Some(0), _) => LimitEdit::Off,
+        (Some(_), Some(0)) => LimitEdit::Blocks,
+        (Some(m), Some(b)) => LimitEdit::Set(m, b),
+        _ => LimitEdit::Half,
     }
 }
 
@@ -862,6 +921,50 @@ impl Synapse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rate_limit_window() {
+        use LimitEdit::*;
+        let none = RateLimit::default();
+        let set = |m, b| RateLimit { messages_per_second: Some(m), burst_count: Some(b) };
+        // No override: empty fields send nothing, and never 0 by themselves.
+        assert_eq!(limit_edit(&none, "", " "), Unchanged);
+        assert_eq!(limit_edit(&none, "5", ""), Half);
+        assert_eq!(limit_edit(&none, "", "5"), Half);
+        assert_eq!(limit_edit(&none, "", "0"), Half);
+        assert_eq!(limit_edit(&none, "0", "0"), Off);
+        assert_eq!(limit_edit(&none, "0", ""), Off);
+        assert_eq!(limit_edit(&none, "0", "7"), Off);
+        assert_eq!(limit_edit(&none, "5", "0"), Blocks);
+        assert_eq!(limit_edit(&none, " 5", "20 "), Set(5, 20));
+        assert_eq!(limit_edit(&none, "1.5", "20"), Wrong(false, true));
+        assert_eq!(limit_edit(&none, "", "-1"), Wrong(true, false));
+        // With one.
+        assert_eq!(limit_edit(&set(5, 20), "5", "20"), Unchanged);
+        assert_eq!(limit_edit(&set(5, 20), "5", "30"), Set(5, 30));
+        assert_eq!(limit_edit(&set(5, 20), "", ""), Half);
+        assert_eq!(limit_edit(&set(5, 20), "0", "20"), Off);
+        assert_eq!(limit_edit(&set(0, 0), "0", "9"), Unchanged);
+        assert_eq!(limit_edit(&set(0, 0), "5", "9"), Set(5, 9));
+        assert!(set(0, 9).is_off() && set(0, 9).is_set() && !none.is_off() && !none.is_set());
+    }
+
+    #[test]
+    fn who_a_notice_can_go_to() {
+        let id = |s| local_user_id(s, "example.org");
+        for good in ["alex", "@alex", " @alex:example.org ", "a.b_c=d-e/f+g", "Old~Name!"] {
+            assert!(id(good).is_ok(), "{good}");
+        }
+        assert_eq!(id("alex").unwrap(), "@alex:example.org");
+        let long = "a".repeat(250);
+        for bad in ["@", "", "alex smith", "@alex smith:example.org", "@:example.org", "@@alex", "josé", &long] {
+            assert_eq!(id(bad), Err(NotAUser::Name), "{bad}");
+        }
+        assert_eq!(id("@alex:example.com"), Err(NotAUser::Server));
+        assert_eq!(id("alex:example.org"), Err(NotAUser::Server));
+        assert_eq!(local_user_id("alex", "example.org:8448").unwrap(), "@alex:example.org:8448");
+        assert!(local_user_id("@alex:example.org", "example.org:8448").is_err());
+    }
 
     #[test]
     fn addresses_are_only_changed_when_all_are_known() {

@@ -70,5 +70,16 @@
 "This sign-in can't be read any more. Sign in again.": "Cette connexion ne peut plus être lue. Reconnectez-vous.",
 "SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers and, for the health checks, the public addresses they name. With push through ntfy on, it also connects to the ntfy server you chose.": "SynapseCtrl n'a ni statistiques ni pistage. Il ne communique qu'avec vos propres serveurs Synapse et, pour les contrôles de santé, avec les adresses publiques qu'ils indiquent. Si le push via ntfy est activé, l'app se connecte aussi au serveur ntfy que vous avez choisi.",
 "Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
-"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé."
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
+"An override replaces the server's message rate limit for this user only. 0 messages per second turns every limit off for them, for bots and bridges.": "Une dérogation remplace la limite de débit des messages du serveur pour cet utilisateur uniquement. 0 message par seconde désactive toutes les limites pour lui, pour les bots et les ponts.",
+"How many actions per second this user may do, and how many in a burst before the limit applies. 0 per second means no limit at all.": "Combien d'actions par seconde cet utilisateur peut faire, et combien en rafale avant que la limite s'applique. 0 par seconde signifie aucune limite du tout.",
+"The server's own limit applies to this user now. It stays that way unless you fill in both fields.": "La limite propre au serveur s'applique à cet utilisateur pour le moment. Rien ne change tant que vous ne remplissez pas les deux champs.",
+"Fill in both fields.": "Remplissez les deux champs.",
+"With a burst of 0 this user couldn't send anything.": "Avec une rafale de 0, cet utilisateur ne pourrait rien envoyer.",
+"Only whole numbers, 0 or more.": "Seulement des nombres entiers, 0 ou plus.",
+"No rate limit for {a0}?": "Pas de limite de débit pour {a0} ?",
+"Synapse then applies none of its limits to this user: they can send as much and as fast as they want. Meant for bots and bridges.": "Synapse n'applique alors aucune de ses limites à cet utilisateur : il peut envoyer autant et aussi vite qu'il veut. Prévu pour les bots et les ponts.",
+"No limit": "Aucune limite",
+"No user can have this name. Write it like alex or @alex:example.org, without spaces.": "Aucun utilisateur ne peut porter ce nom. Écrivez-le comme alex ou @alex:example.org, sans espaces.",
+"Only users of {a0} can get a notice.": "Seuls les utilisateurs de {a0} peuvent recevoir un avis."
 }

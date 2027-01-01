@@ -248,8 +248,9 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
     let exp_holder = gtk::Box::new(gtk::Orientation::Vertical, 4);
     b.append(&exp_holder);
     let fill_expiry: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+    let on_expiry: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let fe: Rc<dyn Fn()> = {
-        let (exp_holder, expiry, keep, existing, fill_expiry) = (exp_holder.clone(), expiry.clone(), keep.clone(), existing.clone(), fill_expiry.clone());
+        let (exp_holder, expiry, keep, existing, fill_expiry, on_expiry) = (exp_holder.clone(), expiry.clone(), keep.clone(), existing.clone(), fill_expiry.clone(), on_expiry.clone());
         Rc::new(move || {
             while let Some(c) = exp_holder.first_child() {
                 exp_holder.remove(&c);
@@ -258,18 +259,23 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
             if let (true, Some(until)) = (keep.get(), existing.as_ref().and_then(|e| e.expiry_time)) {
                 exp_holder.append(&gtk::Label::builder().label(t("Valid until")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
                 let btn = gtk::Button::builder().label(fmt::date_time(until)).halign(gtk::Align::Start).build();
-                let (keep, fill) = (keep.clone(), fill_expiry.clone());
+                let (keep, fill, oe) = (keep.clone(), fill_expiry.clone(), on_expiry.clone());
                 btn.connect_clicked(move |_| {
                     keep.set(false);
-                    if let Some(f) = fill.borrow().clone() {
+                    for f in [fill.borrow().clone(), oe.borrow().clone()].into_iter().flatten() {
                         f();
                     }
                 });
                 exp_holder.append(&btn);
             } else {
                 exp_holder.append(&gtk::Label::builder().label(t("Valid for")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
-                let ex = expiry.clone();
-                exp_holder.append(&widgets::chips(vec![(Expiry::Day, t("1 day").to_string()), (Expiry::Week, t("1 week").into()), (Expiry::Month, t("30 days").into()), (Expiry::Never, t("No end date").into())], Some(expiry.get()), move |v| ex.set(v)));
+                let (ex, oe) = (expiry.clone(), on_expiry.clone());
+                exp_holder.append(&widgets::chips(vec![(Expiry::Day, t("1 day").to_string()), (Expiry::Week, t("1 week").into()), (Expiry::Month, t("30 days").into()), (Expiry::Never, t("No end date").into())], Some(expiry.get()), move |v| {
+                    ex.set(v);
+                    if let Some(f) = oe.borrow().clone() {
+                        f();
+                    }
+                }));
             }
         })
     };
@@ -292,7 +298,7 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
         b.append(&del);
     }
     let validate = {
-        let (d, custom, uses) = (d.clone(), custom.clone(), uses.clone());
+        let (d, custom, uses, existing, expiry, keep) = (d.clone(), custom.clone(), uses.clone(), existing.clone(), expiry.clone(), keep.clone());
         move || {
             let tok_ok = custom.as_ref().is_none_or(|(e, hint)| {
                 let ok = token_ok(e.text().trim());
@@ -302,10 +308,22 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
             });
             let u = uses.text().trim().to_string();
             let uses_ok = parts::mark(&uses, u.is_empty() || u.parse::<i64>().is_ok_and(|n| n > 0));
-            d.set_response_enabled("ok", tok_ok && uses_ok);
+            // Nothing changed on a token that is there: nothing to send.
+            let changed = existing.as_ref().is_none_or(|e| {
+                let same_end = keep.get() || (e.expiry_time.is_none() && expiry.get() == Expiry::Never);
+                u.parse::<i64>().ok() != e.uses_allowed || !same_end
+            });
+            d.set_response_enabled("ok", tok_ok && uses_ok && changed);
         }
     };
     validate();
+    {
+        let v = validate.clone();
+        on_expiry.replace(Some(Rc::new(v)));
+        // (Both hold the window they're in.)
+        let slots = [fill_expiry.clone(), on_expiry.clone()];
+        crate::ui::release::on_close(&b, move || slots.iter().for_each(|s| drop(s.take())));
+    }
     if let Some((e, _)) = &custom {
         let v = validate.clone();
         e.connect_changed(move |_| v());

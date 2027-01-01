@@ -70,5 +70,16 @@
 "This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
 "SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers and, for the health checks, the public addresses they name. With push through ntfy on, it also connects to the ntfy server you chose.": "SynapseCtrl hat keine Analysen und kein Tracking. Es spricht nur mit deinen eigenen Synapse-Servern und, für die Zustandsprüfungen, mit den öffentlichen Adressen, die sie nennen. Ist Push über ntfy an, verbindet sich die App auch mit dem ntfy-Server, den du gewählt hast.",
 "Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
-"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht."
+"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht.",
+"An override replaces the server's message rate limit for this user only. 0 messages per second turns every limit off for them, for bots and bridges.": "Eine Ausnahme ersetzt das Nachrichten-Ratenlimit des Servers nur für diesen Benutzer. 0 Nachrichten pro Sekunde schaltet jedes Limit für ihn aus, für Bots und Bridges.",
+"How many actions per second this user may do, and how many in a burst before the limit applies. 0 per second means no limit at all.": "Wie viele Aktionen pro Sekunde dieser Benutzer ausführen darf und wie viele in einem Burst, bevor das Limit greift. 0 pro Sekunde heißt gar kein Limit.",
+"The server's own limit applies to this user now. It stays that way unless you fill in both fields.": "Für diesen Benutzer gilt jetzt das eigene Limit des Servers. Das bleibt so, solange du nicht beide Felder ausfüllst.",
+"Fill in both fields.": "Fülle beide Felder aus.",
+"With a burst of 0 this user couldn't send anything.": "Mit einem Burst von 0 könnte dieser Benutzer nichts senden.",
+"Only whole numbers, 0 or more.": "Nur ganze Zahlen ab 0.",
+"No rate limit for {a0}?": "Kein Ratenlimit für {a0}?",
+"Synapse then applies none of its limits to this user: they can send as much and as fast as they want. Meant for bots and bridges.": "Synapse wendet dann keines seiner Limits auf diesen Benutzer an: Er kann so viel und so schnell senden, wie er will. Gedacht für Bots und Bridges.",
+"No limit": "Kein Limit",
+"No user can have this name. Write it like alex or @alex:example.org, without spaces.": "So kann kein Benutzer heißen. Schreib ihn wie alex oder @alex:example.org, ohne Leerzeichen.",
+"Only users of {a0} can get a notice.": "Nur Benutzer von {a0} können einen Hinweis bekommen."
 }

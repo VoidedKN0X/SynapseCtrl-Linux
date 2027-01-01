@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 
-use crate::api::admin::{UserOrder, full_user_id};
+use crate::api::admin::{NotAUser, UserOrder, local_user_id};
 use crate::api::ApiError;
 use crate::data::session;
 use crate::i18n::{f, p, t};
@@ -78,12 +78,9 @@ pub fn open(win: &Window, initial_user: &str) {
     let busy = Rc::new(Cell::new(false));
     let target = {
         let (to, ev, sn) = (to.clone(), everyone.clone(), server_name.clone());
-        move || -> Option<String> {
-            if ev.get() {
-                return None;
-            }
+        move || -> Option<Result<String, NotAUser>> {
             let u = to.text().trim().to_string();
-            (!u.is_empty()).then(|| full_user_id(&u, &sn))
+            (!ev.get() && !u.is_empty()).then(|| local_user_id(&u, &sn))
         }
     };
     let text = {
@@ -94,16 +91,22 @@ pub fn open(win: &Window, initial_user: &str) {
         }
     };
     let refresh = {
-        let (to_group, target, text, send, preview, preview_text, everyone, busy) = (to_group.clone(), target.clone(), text.clone(), send.clone(), preview.clone(), preview_text.clone(), everyone.clone(), busy.clone());
+        let (to_group, target, text, send, preview, preview_text, everyone, busy, to, server_name) = (to_group.clone(), target.clone(), text.clone(), send.clone(), preview.clone(), preview_text.clone(), everyone.clone(), busy.clone(), to.clone(), server_name.clone());
         Rc::new(move || {
             let tx = text();
-            to_group.set_footer(Some(&match target() {
-                Some(tg) => f("Goes to {a0}", &[("a0", &tg)]),
+            let tg = target();
+            let right = !matches!(tg, Some(Err(_)));
+            if right { to.remove_css_class("error") } else { to.add_css_class("error") }
+            to.upcast_ref::<gtk::Widget>().update_state(&[gtk::accessible::State::Invalid(if right { gtk::AccessibleInvalidState::False } else { gtk::AccessibleInvalidState::True })]);
+            to_group.set_footer(Some(&match &tg {
+                Some(Ok(id)) => f("Goes to {a0}", &[("a0", id)]),
+                Some(Err(NotAUser::Name)) => t("No user can have this name. Write it like alex or @alex:example.org, without spaces.").to_string(),
+                Some(Err(NotAUser::Server)) => f("Only users of {a0} can get a notice.", &[("a0", &server_name)]),
                 None => t("alex or @alex:example.org").to_string(),
             }));
             preview.set_visible(!tx.trim().is_empty());
             preview_text.set_label(&tx);
-            send.set_sensitive(!tx.trim().is_empty() && (everyone.get() || target().is_some()) && !busy.get() && !session::read_only());
+            send.set_sensitive(!tx.trim().is_empty() && (everyone.get() || matches!(tg, Some(Ok(_)))) && !busy.get() && !session::read_only());
         })
     };
     refresh();
@@ -123,7 +126,10 @@ pub fn open(win: &Window, initial_user: &str) {
         let (w, target, text, everyone, busy, progress, tv, refresh) = (win.clone(), target.clone(), text.clone(), everyone.clone(), busy.clone(), progress.clone(), tv.clone(), refresh.clone());
         send.connect_clicked(move |_| {
             let message = text().trim().to_string();
-            let tg = target();
+            let tg = target().and_then(Result::ok);
+            if tg.is_none() && !everyone.get() {
+                return;
+            }
             let title = if everyone.get() { t("Send this notice to everyone?").to_string() } else { f("Send this notice to {a0}?", &[("a0", &tg.clone().unwrap_or_default())]) };
             let (w2, busy, progress, tv, refresh) = (w.clone(), busy.clone(), progress.clone(), tv.clone(), refresh.clone());
             let shown = message.clone();

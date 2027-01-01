@@ -9,7 +9,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::glib;
 
-use crate::api::admin::{AdminDevice, AdminUser, RateLimit, Threepid, UserMediaStat, localpart};
+use crate::api::admin::{AdminDevice, AdminUser, LimitEdit, RateLimit, Threepid, UserMediaStat, limit_edit, localpart};
 use crate::api::{ApiError, Synapse};
 use crate::data::session;
 use crate::fmt;
@@ -241,18 +241,19 @@ fn content(ctx: &Rc<Ctx>, i: &Rc<Info>) -> gtk::Box {
     body.append(&g.root);
 
     // --- Rate limit
-    let g = Group::new(Some(t("Rate limit"))).with_footer(t("An override replaces the server's message rate limit for this user only. Both values at 0 turns rate limiting off for them, for bots and bridges."));
+    let g = Group::new(Some(t("Rate limit"))).with_footer(t("An override replaces the server's message rate limit for this user only. 0 messages per second turns every limit off for them, for bots and bridges."));
     let rl = match &i.rate {
         None => t("Couldn't load").to_string(),
         Some(r) if !r.is_set() => t("Server default").into(),
-        Some(r) if r.messages_per_second == Some(0) && r.burst_count == Some(0) => t("No rate limit").into(),
+        Some(r) if r.is_off() => t("No rate limit").into(),
         Some(r) => f("{a0} messages per second, bursts of {a1}", &[("a0", &r.messages_per_second.unwrap_or(0)), ("a1", &r.burst_count.unwrap_or(0))]),
     };
-    if read_only {
-        g.add(&widgets::row(t("Rate limit"), Some(&rl), Some("power-profile-performance-symbolic")));
-    } else {
-        let (c2, cur) = (ctx.clone(), i.rate.clone());
+    // (What couldn't be loaded can't be changed either: the window wouldn't know what there is.)
+    if let (false, Some(cur)) = (read_only, i.rate.clone()) {
+        let c2 = ctx.clone();
         g.add(&widgets::nav_row(t("Rate limit"), Some(&rl), Some("power-profile-performance-symbolic"), move || rate_limit_dialog(&c2, cur.clone())));
+    } else {
+        g.add(&widgets::row(t("Rate limit"), Some(&rl), Some("power-profile-performance-symbolic")));
     }
     body.append(&g.root);
 
@@ -360,6 +361,10 @@ fn display_name_dialog(ctx: &Rc<Ctx>, current: &str) {
     let e = gtk::Entry::builder().text(current).build();
     b.append(&e);
     let d = parts::form_dialog(&ctx.win, t("Display name"), Some(t("Leave empty to remove the display name.")), &b, t("Save"), false);
+    // Unchanged there is nothing to send: a name that isn't set would go back as an empty one.
+    d.set_response_enabled("ok", false);
+    let (d2, was) = (d.clone(), current.trim().to_string());
+    e.connect_changed(move |e| d2.set_response_enabled("ok", e.text().trim() != was));
     let c2 = ctx.clone();
     d.connect_response(Some("ok"), move |_, _| {
         let Some(c) = client() else { return };
@@ -403,16 +408,25 @@ fn reset_password_dialog(ctx: &Rc<Ctx>) {
     d.present(Some(ctx.win.widget()));
 }
 
-fn rate_limit_dialog(ctx: &Rc<Ctx>, current: Option<RateLimit>) {
+/// The override of Synapse's message limit for this user. Without one both fields are empty, and nothing is
+/// sent that wasn't typed: a 0 per second isn't "not set", it turns every limit off for the user.
+fn rate_limit_dialog(ctx: &Rc<Ctx>, now: RateLimit) {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    let (f1, mps) = parts::field(t("Messages per second"), &current.as_ref().and_then(|r| r.messages_per_second).unwrap_or(0).to_string());
-    let (f2, burst) = parts::field(t("Burst count"), &current.as_ref().and_then(|r| r.burst_count).unwrap_or(0).to_string());
+    let shown = |n: Option<i64>| n.map(|n| n.to_string()).unwrap_or_default();
+    let (f1, mps) = parts::field(t("Messages per second"), &shown(now.messages_per_second));
+    let (f2, burst) = parts::field(t("Burst count"), &shown(now.burst_count));
     mps.set_input_purpose(gtk::InputPurpose::Digits);
     burst.set_input_purpose(gtk::InputPurpose::Digits);
     b.append(&f1);
     b.append(&f2);
-    let d = parts::form_dialog(&ctx.win, t("Rate limit"), Some(t("How many actions per second this user may do, and how many in a burst before the limit applies. 0 and 0 means no limit.")), &b, t("Save"), false);
-    if current.as_ref().is_some_and(|r| r.is_set()) {
+    let hint = widgets::text("", &["caption", "error-text"]);
+    b.append(&hint);
+    let mut body = t("How many actions per second this user may do, and how many in a burst before the limit applies. 0 per second means no limit at all.").to_string();
+    if !now.is_set() {
+        body = format!("{}\n\n{body}", t("The server's own limit applies to this user now. It stays that way unless you fill in both fields."));
+    }
+    let d = parts::form_dialog(&ctx.win, t("Rate limit"), Some(&body), &b, t("Save"), false);
+    if now.is_set() {
         let reset = gtk::Button::builder().label(t("Back to the server default")).css_classes(["flat"]).halign(gtk::Align::Start).build();
         let (c2, d2) = (ctx.clone(), d.clone());
         reset.connect_clicked(move |_| {
@@ -423,22 +437,47 @@ fn rate_limit_dialog(ctx: &Rc<Ctx>, current: Option<RateLimit>) {
         });
         b.append(&reset);
     }
-    let valid = {
-        let (d, mps, burst) = (d.clone(), mps.clone(), burst.clone());
+    let check = {
+        let (d, mps, burst, hint, now) = (d.clone(), mps.clone(), burst.clone(), hint.clone(), now.clone());
         move || {
-            let [m, b] = [&mps, &burst].map(|e| parts::mark(e, e.text().trim().parse::<i64>().is_ok_and(|v| v >= 0)));
-            d.set_response_enabled("ok", m && b);
+            let e = limit_edit(&now, &mps.text(), &burst.text());
+            let (m, b) = match e {
+                LimitEdit::Wrong(m, b) => (m, b),
+                LimitEdit::Blocks => (true, false),
+                _ => (true, true),
+            };
+            parts::mark(&mps, m);
+            parts::mark(&burst, b);
+            hint.set_label(match e {
+                LimitEdit::Half => t("Fill in both fields."),
+                LimitEdit::Blocks => t("With a burst of 0 this user couldn't send anything."),
+                LimitEdit::Wrong(..) => t("Only whole numbers, 0 or more."),
+                _ => "",
+            });
+            hint.set_visible(!hint.label().is_empty());
+            d.set_response_enabled("ok", matches!(e, LimitEdit::Off | LimitEdit::Set(..)));
         }
     };
-    let v2 = valid.clone();
-    mps.connect_changed(move |_| v2());
-    let v3 = valid.clone();
-    burst.connect_changed(move |_| v3());
+    check();
+    for e in [&mps, &burst] {
+        let c = check.clone();
+        e.connect_changed(move |_| c());
+    }
     let c2 = ctx.clone();
     d.connect_response(Some("ok"), move |_, _| {
-        let Some(c) = client() else { return };
-        let (id, m, bu) = (c2.id.clone(), mps.text().trim().parse().unwrap_or(0), burst.text().trim().parse().unwrap_or(0));
-        change(&c2, t("Saved"), async move { c.set_rate_limit(&id, m, bu).await });
+        let send = {
+            let c2 = c2.clone();
+            move |m: i64, b: i64| {
+                let Some(c) = client() else { return };
+                let id = c2.id.clone();
+                change(&c2, t("Saved"), async move { c.set_rate_limit(&id, m, b).await });
+            }
+        };
+        match limit_edit(&now, &mps.text(), &burst.text()) {
+            LimitEdit::Set(m, b) => send(m, b),
+            LimitEdit::Off => widgets::confirm(&c2.win, &f("No rate limit for {a0}?", &[("a0", &c2.id)]), Some(t("Synapse then applies none of its limits to this user: they can send as much and as fast as they want. Meant for bots and bridges.")), t("No limit"), true, move || send(0, 0)),
+            _ => {}
+        }
     });
     d.present(Some(ctx.win.widget()));
 }

@@ -70,5 +70,16 @@
 "This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan.",
 "SynapseCtrl has no analytics or tracking. It only talks to your own Synapse servers and, for the health checks, the public addresses they name. With push through ntfy on, it also connects to the ntfy server you chose.": "SynapseCtrl heeft geen analytics of tracking. De app praat alleen met je eigen Synapse-servers en, voor de gezondheidscontroles, met de openbare adressen die ze opgeven. Staat push via ntfy aan, dan maakt de app ook verbinding met de ntfy-server die je koos.",
 "Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
-"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd.",
+"An override replaces the server's message rate limit for this user only. 0 messages per second turns every limit off for them, for bots and bridges.": "Een uitzondering vervangt de snelheidslimiet voor berichten van de server, alleen voor deze gebruiker. 0 berichten per seconde zet elke limiet voor hem uit, voor bots en bridges.",
+"How many actions per second this user may do, and how many in a burst before the limit applies. 0 per second means no limit at all.": "Hoeveel acties per seconde deze gebruiker mag doen, en hoeveel in één piek voor de limiet geldt. 0 per seconde betekent helemaal geen limiet.",
+"The server's own limit applies to this user now. It stays that way unless you fill in both fields.": "Voor deze gebruiker geldt nu de eigen limiet van de server. Dat blijft zo zolang je niet beide velden invult.",
+"Fill in both fields.": "Vul beide velden in.",
+"With a burst of 0 this user couldn't send anything.": "Met een piek van 0 zou deze gebruiker niets kunnen sturen.",
+"Only whole numbers, 0 or more.": "Alleen hele getallen, 0 of meer.",
+"No rate limit for {a0}?": "Geen snelheidslimiet voor {a0}?",
+"Synapse then applies none of its limits to this user: they can send as much and as fast as they want. Meant for bots and bridges.": "Synapse past dan geen enkele limiet op deze gebruiker toe: hij kan zo veel en zo snel sturen als hij wil. Bedoeld voor bots en bridges.",
+"No limit": "Geen limiet",
+"No user can have this name. Write it like alex or @alex:example.org, without spaces.": "Zo kan geen gebruiker heten. Schrijf het als alex of @alex:example.org, zonder spaties.",
+"Only users of {a0} can get a notice.": "Alleen gebruikers van {a0} kunnen een serverbericht krijgen."
 }
