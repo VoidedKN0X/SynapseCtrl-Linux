@@ -558,6 +558,19 @@ fn null_or<T: serde::Serialize>(v: Option<T>) -> Value {
     v.map(|x| json!(x)).unwrap_or(Value::Null)
 }
 
+/// Only what changed: Synapse keeps what isn't named, and refuses an end that has passed, also the token's own.
+/// None means unlimited / never expires.
+pub fn token_change(old: &RegistrationToken, uses: Option<i64>, expiry: Option<i64>) -> Value {
+    let mut body = json!({});
+    if uses != old.uses_allowed {
+        body["uses_allowed"] = null_or(uses);
+    }
+    if expiry != old.expiry_time {
+        body["expiry_time"] = null_or(expiry);
+    }
+    body
+}
+
 impl Synapse {
     pub async fn registration_tokens(&self) -> Result<Vec<RegistrationToken>, ApiError> {
         let v = self.get(V1, &["registration_tokens"], &[]).await?;
@@ -574,9 +587,9 @@ impl Synapse {
         Ok(RegistrationToken::from(&self.post(V1, &["registration_tokens", "new"], Some(body), &[]).await?))
     }
 
-    /// PUT /_synapse/admin/v1/registration_tokens/<token>: None means unlimited / never expires.
-    pub async fn update_registration_token(&self, token: &str, uses: Option<i64>, expiry: Option<i64>) -> Result<(), ApiError> {
-        self.put(V1, &["registration_tokens", token], Some(json!({"uses_allowed": null_or(uses), "expiry_time": null_or(expiry)}))).await.map(|_| ())
+    /// PUT /_synapse/admin/v1/registration_tokens/<token>, with a body of [token_change].
+    pub async fn update_registration_token(&self, token: &str, change: Value) -> Result<(), ApiError> {
+        self.put(V1, &["registration_tokens", token], Some(change)).await.map(|_| ())
     }
 
     pub async fn delete_registration_token(&self, token: &str) -> Result<(), ApiError> {
@@ -922,6 +935,17 @@ impl Synapse {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_token_is_sent_only_what_changed() {
+        let tk = |uses, end| RegistrationToken { token: "abcd".into(), uses_allowed: uses, pending: 0, completed: 1, expiry_time: end };
+        let old = tk(Some(3), Some(1_000));
+        assert_eq!(token_change(&old, Some(5), Some(1_000)), json!({"uses_allowed": 5}));
+        assert_eq!(token_change(&old, None, Some(1_000)), json!({"uses_allowed": null}));
+        assert_eq!(token_change(&old, Some(3), Some(9_000)), json!({"expiry_time": 9_000}));
+        assert_eq!(token_change(&old, Some(3), None), json!({"expiry_time": null}));
+        assert_eq!(token_change(&old, Some(3), Some(1_000)), json!({}));
+        assert_eq!(token_change(&tk(None, None), Some(1), Some(9_000)), json!({"uses_allowed": 1, "expiry_time": 9_000}));
+    }
     #[test]
     fn rate_limit_window() {
         use LimitEdit::*;

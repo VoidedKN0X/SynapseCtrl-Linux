@@ -79,7 +79,7 @@ fn live() {
 
         let tk = c.create_registration_token(None, Some(3), None).await.unwrap();
         assert!(!tk.token.is_empty());
-        c.update_registration_token(&tk.token, None, Some(crate::fmt::now_ms() + 86_400_000)).await.unwrap();
+        c.update_registration_token(&tk.token, super::admin::token_change(&tk, None, Some(crate::fmt::now_ms() + 86_400_000))).await.unwrap();
         assert!(c.registration_tokens().await.unwrap().iter().any(|t| t.token == tk.token && t.expiry_time.is_some()));
         c.delete_registration_token(&tk.token).await.unwrap();
 

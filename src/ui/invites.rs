@@ -10,7 +10,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 
 use crate::api::ApiError;
-use crate::api::admin::RegistrationToken;
+use crate::api::admin::{token_change, RegistrationToken};
 use crate::data::session;
 use crate::fmt;
 use crate::i18n::{f, p, t};
@@ -343,8 +343,8 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
         let rl = rl.clone();
         match &existing {
             Some(ex) => {
-                let tok = ex.token.clone();
-                parts::run(&w, &busy, Some(t("Saved").to_string()), async move { c.update_registration_token(&tok, uses_n, expiry_ms).await }, move |_| rl());
+                let (tok, change) = (ex.token.clone(), token_change(ex, uses_n, expiry_ms));
+                parts::run(&w, &busy, Some(t("Saved").to_string()), async move { c.update_registration_token(&tok, change).await }, move |_| rl());
             }
             None => {
                 let token = custom.as_ref().map(|(e, _)| e.text().trim().to_string()).filter(|s| !s.is_empty());
