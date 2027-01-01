@@ -4,6 +4,14 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.31 (2027-01-01)
+
+**Registration tokens**
+- Changing only how many sign-ups an expired token allows was refused, because its old end date was sent along. Now only what you changed is sent
+- The chosen end ("No end date") is always in view, and so is the chosen one in every other row of choices
+
+Seen on a PC with the phone's system, with a made-up server that refuses an end date in the past, as Synapse does, and what it was sent: an expired token with another number and with a new end, a token without an end, the window in German in twice the text size; 15 pages in German and French on a screen of 360 points. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: the token window
+
 ## v1.0.30 (2027-01-01)
 
 **Rate limit**
