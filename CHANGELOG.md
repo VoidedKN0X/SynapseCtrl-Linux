@@ -4,6 +4,20 @@ What changed in each release of SynapseCtrl for Linux, newest first. Every relea
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SynapseCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2027-01-01)
+
+**Rate limit**
+- The rate limit window showed 0 and 0 for a user without an override, and Save sent that to the server. For Synapse 0 messages per second means no limit at all, so pressing Save without changing anything turned every limit off for that user. Now the fields are empty, the window says that the server's own limit applies, and nothing is sent unless you change something
+- If you saved this window before, look at the user's page: "No rate limit" means every limit is off for them. "Back to the server default" puts the server's own limit back
+- Typing 0 messages per second on purpose asks first. A burst of 0, with which a user couldn't send anything, and a number in only one of the two fields can't be saved, and the window says why
+- When the limit couldn't be loaded, it can't be changed either
+
+**Also fixed**
+- Server notice: a name no user can have, or a user of another server, is marked and can't be sent
+- Display name and registration tokens: Save is only available after a change
+
+Seen on a PC with the phone's system, with a made-up server and what it was sent: the rate limit window without an override, unchanged, half filled in, with a burst of 0, with other text, with 0 after the question, back to the server default, and opened again after each; a limit that couldn't be loaded; notices to an impossible name, to a user of another server and to a right one; display name and tokens; all of it in four languages, and the rate limit window also in twice the text size; 15 pages in German and French on a screen of 360 points; 400 starts. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: the rate limit window
+
 ## v1.0.29 (2027-01-01)
 
 **Only one connection for push notifications.** When you turn push off or enter another ntfy address, the connection to the old address is closed at once. Before, it could stay open until SynapseCtrl was ended.
