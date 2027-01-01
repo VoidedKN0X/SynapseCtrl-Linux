@@ -167,6 +167,7 @@ impl reqwest::dns::Resolve for PrivateOnly {
 
 pub fn http_client(server: &Server, read_timeout: u64) -> reqwest::Client {
     let mut b = reqwest::Client::builder()
+        .referer(false)
         .use_preconfigured_tls(tls::client_config(if server.cert_pin.is_empty() { None } else { Some(server.cert_pin.clone()) }))
         .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(10))

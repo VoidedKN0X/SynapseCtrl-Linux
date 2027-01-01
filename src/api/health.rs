@@ -160,6 +160,8 @@ struct Fetched {
 
 fn client(patient: bool) -> reqwest::Client {
     reqwest::Client::builder()
+        // (No Referer: after a redirect it would give the full address here to the other server.)
+        .referer(false)
         .use_preconfigured_tls(crate::api::tls::client_config(None))
         .user_agent(crate::api::USER_AGENT)
         .https_only(true)
