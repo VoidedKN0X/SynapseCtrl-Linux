@@ -230,7 +230,7 @@ fn cleanup(win: &Window, stats: &Rc<Loader<MediaStats>>) -> gtk::Box {
                 });
                 lines.push(if kp { t("Profile pictures and room avatars are kept.") } else { t("Profile pictures and room avatars are deleted too.") }.into());
                 let w3 = w2.clone();
-                parts::typed_confirm(&w2, t("Delete old local media?"), &lines.join("\n\n"), &sn, t("Delete"), None, move || {
+                parts::typed_confirm(&w2, t("Delete old local media?"), &lines.join("\n\n"), &sn, t("Delete"), None, None, move || {
                     let Some(c) = session::client() else { return };
                     let (w4, st) = (w3.clone(), st.clone());
                     let id = c.server().id.clone();

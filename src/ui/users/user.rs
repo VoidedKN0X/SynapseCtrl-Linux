@@ -425,7 +425,10 @@ fn rate_limit_dialog(ctx: &Rc<Ctx>, current: Option<RateLimit>) {
     }
     let valid = {
         let (d, mps, burst) = (d.clone(), mps.clone(), burst.clone());
-        move || d.set_response_enabled("ok", mps.text().trim().parse::<i64>().is_ok_and(|v| v >= 0) && burst.text().trim().parse::<i64>().is_ok_and(|v| v >= 0))
+        move || {
+            let [m, b] = [&mps, &burst].map(|e| parts::mark(e, e.text().trim().parse::<i64>().is_ok_and(|v| v >= 0)));
+            d.set_response_enabled("ok", m && b);
+        }
     };
     let v2 = valid.clone();
     mps.connect_changed(move |_| v2());
@@ -444,7 +447,7 @@ fn deactivate_dialog(ctx: &Rc<Ctx>, u: &AdminUser) {
     let (cb, erase) = parts::check(t("Also erase (GDPR)"), Some(t("Also removes their display name, avatar and profile, and marks them erased: their messages stay visible to people who were in the room, but are hidden from anyone who joins later.")), false);
     let c2 = ctx.clone();
     let e2 = erase.clone();
-    let d = parts::typed_confirm(&ctx.win, &f("Deactivate {a0}?", &[("a0", &u.label())]), t("They're logged out everywhere and removed from every room. Their password, devices, encryption keys, email addresses and account data are deleted. Their messages and uploaded media stay."), &u.name, t("Deactivate"), Some(cb.upcast()), move || {
+    let d = parts::typed_confirm(&ctx.win, &f("Deactivate {a0}?", &[("a0", &u.label())]), t("They're logged out everywhere and removed from every room. Their password, devices, encryption keys, email addresses and account data are deleted. Their messages and uploaded media stay."), &u.name, t("Deactivate"), Some(cb.upcast()), None, move || {
         let Some(c) = client() else { return };
         let (id, er) = (c2.id.clone(), e2.is_active());
         change(&c2, t("Account deactivated"), async move { c.deactivate(&id, er).await });
@@ -471,11 +474,8 @@ fn redact_dialog(ctx: &Rc<Ctx>, i: &Rc<Info>) {
     };
     let c2 = ctx.clone();
     let (r2, l2) = (reason.clone(), limit.clone());
-    parts::typed_confirm(&ctx.win, &f("Redact everything {a0} sent?", &[("a0", &i.user.label())]), &body, &i.user.name, t("Redact"), Some(b.upcast()), move || {
-        let Some(n) = l2.text().trim().parse::<i64>().ok().filter(|n| (1..=100_000).contains(n)) else {
-            c2.win.toast(t("Events per room (newest first)"));
-            return;
-        };
+    parts::typed_confirm(&ctx.win, &f("Redact everything {a0} sent?", &[("a0", &i.user.label())]), &body, &i.user.name, t("Redact"), Some(b.upcast()), Some((limit.clone(), 1..=100_000)), move || {
+        let Ok(n) = l2.text().trim().parse::<i64>() else { return };
         let Some(c) = client() else { return };
         let (id, reason, c3) = (c2.id.clone(), Some(r2.text().trim().to_string()), c2.clone());
         parts::run(&c2.win, &c2.busy, None, async move { c.redact_user(&id, reason, n).await }, move |rid| redact_progress(&c3, &rid));

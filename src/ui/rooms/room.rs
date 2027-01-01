@@ -312,11 +312,8 @@ fn purge_dialog(ctx: &Rc<Ctx>, room: &AdminRoom) {
     let (cb, local) = parts::check(t("Also messages from this server's users"), Some(t("Off: only messages that came from other servers are deleted (those servers still have them). On: your own users' messages go too, and this server may hold the only copy.")), false);
     b.append(&cb);
     let c2 = ctx.clone();
-    parts::typed_confirm(&ctx.win, &f("Purge old history of {a0}?", &[("a0", &room.label())]), t("Messages older than the number of days below are deleted from this server's database. Members can't scroll back to them any more. Room settings, memberships and the newest message always stay."), &room.room_id, t("Purge"), Some(b.upcast()), move || {
-        let Some(n) = days.text().trim().parse::<i64>().ok().filter(|n| (1..=36_500).contains(n)) else {
-            c2.win.toast(t("Older than (days)"));
-            return;
-        };
+    parts::typed_confirm(&ctx.win, &f("Purge old history of {a0}?", &[("a0", &room.label())]), t("Messages older than the number of days below are deleted from this server's database. Members can't scroll back to them any more. Room settings, memberships and the newest message always stay."), &room.room_id, t("Purge"), Some(b.upcast()), Some((days.clone(), 1..=36_500)), move || {
+        let Ok(n) = days.text().trim().parse::<i64>() else { return };
         let Some(c) = session::client() else { return };
         let (id, del_local, c3) = (c2.id.clone(), local.is_active(), c2.clone());
         let before = crate::fmt::now_ms() - n * 86_400_000;
@@ -353,7 +350,7 @@ fn delete_dialog(ctx: &Rc<Ctx>, room: &AdminRoom, me: &str) {
         });
     }
     let (c2, me2) = (ctx.clone(), me.to_string());
-    parts::typed_confirm(&ctx.win, &f("Delete {a0}?", &[("a0", &room.label())]), &f("The {a0} members from your server are removed from the room, and its history is deleted from your server. People on other servers keep their copy.", &[("a0", &room.joined_local_members)]), &room.room_id, t("Delete room"), Some(b.upcast()), move || {
+    parts::typed_confirm(&ctx.win, &f("Delete {a0}?", &[("a0", &room.label())]), &f("The {a0} members from your server are removed from the room, and its history is deleted from your server. People on other servers keep their copy.", &[("a0", &room.joined_local_members)]), &room.room_id, t("Delete room"), Some(b.upcast()), None, move || {
         let Some(c) = session::client() else { return };
         let (id, bl, pu, c3) = (c2.id.clone(), block.is_active(), purge.is_active(), c2.clone());
         let mover = mv.is_active().then(|| me2.clone());

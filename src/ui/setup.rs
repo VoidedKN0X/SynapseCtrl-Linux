@@ -487,7 +487,7 @@ fn trust_dialog(win: &Window, cert: &tls::CertInfo, changed: bool, on_trust: imp
     };
     b.append(&widgets::text(&intro, if changed { &["error-text"] } else { &[] }));
     b.append(&widgets::text(t("Check that this SHA-256 fingerprint matches your certificate (on the server: openssl x509 -in cert.pem -noout -fingerprint -sha256):"), &[]));
-    b.append(&gtk::Label::builder().label(tls::pretty(&cert.sha256)).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).selectable(true).xalign(0.0).css_classes(["fingerprint"]).build());
+    b.append(&gtk::Label::builder().label(tls::pretty(&cert.sha256)).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).selectable(true).xalign(0.0).css_classes(["fingerprint"]).build());
     if !cert.subject.is_empty() {
         b.append(&widgets::text(&f("Issued to: {a0}", &[("a0", &cert.subject)]), &["dim-label", "caption"]));
     }

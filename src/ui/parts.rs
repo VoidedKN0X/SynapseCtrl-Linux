@@ -415,8 +415,9 @@ pub fn run<T: Send + 'static>(win: &Window, busy: &Busy, success: Option<String>
 
 /// The confirmation for actions that can't be undone (TypedConfirmDialog): says what will happen,
 /// and only allows the action once `expected` (a user or room ID, or the server name) is typed
-/// exactly. `extra` goes between the explanation and the field (options).
-pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, confirm_label: &str, extra: Option<gtk::Widget>, on: impl Fn() + 'static) -> adw::AlertDialog {
+/// exactly. `extra` goes between the explanation and the field (options); `number`: the number asked for in it, without
+/// which the action isn't allowed either.
+pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, confirm_label: &str, extra: Option<gtk::Widget>, number: Option<(gtk::Entry, std::ops::RangeInclusive<i64>)>, on: impl Fn() + 'static) -> adw::AlertDialog {
     let d = adw::AlertDialog::new(Some(title), Some(body));
     d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -434,8 +435,18 @@ pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, conf
     d.set_response_enabled("ok", false);
     d.set_default_response(Some("cancel"));
     d.set_close_response("cancel");
-    let (d2, exp) = (d.clone(), expected.to_string());
-    entry.connect_changed(move |e| d2.set_response_enabled("ok", typed_matches(&e.text(), &exp)));
+    let allow = {
+        let (d, e, exp, number) = (d.clone(), entry.clone(), expected.to_string(), number.clone());
+        move || {
+            let number_ok = number.as_ref().is_none_or(|(n, range)| mark(n, n.text().trim().parse::<i64>().is_ok_and(|v| range.contains(&v))));
+            d.set_response_enabled("ok", typed_matches(&e.text(), &exp) && number_ok);
+        }
+    };
+    if let Some((n, _)) = &number {
+        let a = allow.clone();
+        n.connect_changed(move |_| a());
+    }
+    entry.connect_changed(move |_| allow());
     d.connect_response(None, move |_, r| {
         if r == "ok" {
             on();
@@ -444,6 +455,13 @@ pub fn typed_confirm(win: &Window, title: &str, body: &str, expected: &str, conf
     d.present(Some(win.widget()));
     entry.grab_focus();
     d
+}
+
+/// Marks a field that can't be used as it is; gives `ok` back.
+pub fn mark(e: &gtk::Entry, ok: bool) -> bool {
+    if ok { e.remove_css_class("error") } else { e.add_css_class("error") }
+    e.update_state(&[gtk::accessible::State::Invalid(if ok { gtk::AccessibleInvalidState::False } else { gtk::AccessibleInvalidState::True })]);
+    ok
 }
 
 /// What was typed is exactly the ID asked for (spaces around it from the keyboard aside): no part

@@ -301,7 +301,7 @@ fn token_dialog(win: &Window, busy: &Busy, reload: &Rc<dyn Fn()>, existing: Opti
                 ok
             });
             let u = uses.text().trim().to_string();
-            let uses_ok = u.is_empty() || u.parse::<i64>().is_ok_and(|n| n > 0);
+            let uses_ok = parts::mark(&uses, u.is_empty() || u.parse::<i64>().is_ok_and(|n| n > 0));
             d.set_response_enabled("ok", tok_ok && uses_ok);
         }
     };
